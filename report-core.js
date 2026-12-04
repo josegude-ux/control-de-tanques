@@ -91,6 +91,12 @@
  }
  /** Con filtro de vehículo, el archivo se distingue del informe general del mismo día. */
  function fileName(date,vehicle=''){return `VISURA_TANQUES_MOVIMIENTOS_${date}${VEHICLE_NAMES[vehicle]?'_'+String(vehicle).toUpperCase():''}.pdf`;}
- const api={madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES};
+ /** CP300-030 R3: nombres de PDF principales separados; sin identidad en el nombre. */
+ function fileNameByType(date,vehicle='',type='cargas'){
+  if(!['cargas','descargas'].includes(type)||!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))throw Error('Tipo o fecha no válido');
+  return `VISURA_TANQUES_${type.toUpperCase()}_${date}${VEHICLE_NAMES[vehicle]?'_'+vehicle.toUpperCase():''}.pdf`;
+ }
+
+ const api={madridDay,madridTime,madridStamp,buildDailyReport,fileName,fileNameByType,VEHICLE_NAMES};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankReport=api;
 })(typeof self!=='undefined'?self:this);

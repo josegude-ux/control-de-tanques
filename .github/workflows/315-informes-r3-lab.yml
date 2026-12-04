@@ -1,0 +1,36 @@
+name: VISURA 315 · Informes R3 LAB aislado
+# Solamente la rama experimental, sin publicación, migraciones ni secretos.
+on:
+  push:
+    branches:
+      - lab/315-informes-r3-cp046-20261204
+permissions:
+  contents: read
+jobs:
+  informes-node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --check app.js && node --check report-core.js && node --check report-pdf.js
+      - name: Regresiones afectadas, sin repetir suites históricas no relacionadas
+        run: node --test tests/report.test.js tests/report-r3-cp046.test.cjs tests/cp045-full-app-gate.test.cjs
+  informes-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Bloquear cualquier salida Supabase durante pruebas
+        run: |
+          echo '127.0.0.1 oevetnszmfxeukcncwji.supabase.co iuqmzpahyjganhppcsur.supabase.co' | sudo tee -a /etc/hosts
+          echo '::1 oevetnszmfxeukcncwji.supabase.co iuqmzpahyjganhppcsur.supabase.co' | sudo tee -a /etc/hosts
+      - name: Chromium iPhone emulado PWA completa, sin datos reales
+        run: node tests/browser-informes-r3-cp046.cjs
