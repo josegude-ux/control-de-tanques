@@ -32,7 +32,7 @@ const wait=async(page,sel)=>page.locator(sel).waitFor({state:'visible',timeout:1
  page.on('pageerror',err=>pageErrors.push(err.message));
  const results=[];
  const check=(name,fn)=>results.push(Promise.resolve().then(fn).then(()=>{console.log('PASS '+name)}));
- const report=async()=>{await page.locator('[data-page="admin"]').click();await wait(page,'[data-act="go-informes"]');await page.locator('[data-act="go-informes"]').click();await wait(page,'#screen [data-act^="report-pdf-"]')};
+ const report=async()=>{await page.locator('[data-page="admin"]').click();await wait(page,'[data-act="go-informes"]');await page.locator('[data-act="go-informes"]').click();await page.locator('#screen [data-act="report-pdf-cargas"], #screen [data-act="report-pdf-descargas"]').first().waitFor({state:'visible',timeout:16000})};
  try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#screen')?.textContent?.length>35,{timeout:16000});
