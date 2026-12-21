@@ -3,6 +3,20 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.11 — 21/12/2026 · línea 300 TANQUES
+
+Petición de Jose (21/12): planificar la semana con los clientes del catálogo, que la app tenía bloqueados como «R2 pendientes de validación».
+
+### Planificación
+- Los clientes del catálogo se pueden elegir, guardar y editar. Sin sesión, también exportar a Excel (con sesión, la planificación se sincroniza y los botones de Excel siguen ocultos).
+- Las entregas planificadas en la app salen en **Descarga** con nombre, población y litros (antes no guardaban esos datos para el repartidor).
+- «Iniciar descarga» en una entrega planificada pide confirmar el establecimiento y sus depósitos, y usa los depósitos de la ficha del cliente.
+- Siguen bloqueados los mapas y la navegación de estos clientes: faltan direcciones comprobadas. En el Excel van en blanco.
+- Sin cambios en base de datos, saldos ni sincronización.
+
+### Pruebas
+- `tests/browser-planificacion.cjs`: planificar un cliente del catálogo, verlo en otro dispositivo e iniciar y finalizar su descarga.
+
 ## 0.10.10 — 21/12/2026 · línea 300 TANQUES
 
 Petición de Jose (21/12): poder sacar un PDF solo con las cargas y otro solo con las descargas.
