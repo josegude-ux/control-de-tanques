@@ -173,3 +173,17 @@ test('Duplicadas: mismo cliente y día con margen de 5 L; ignora anuladas, otros
  assert.deepEqual(pairs(v(1,225,{discharges:[{liters:125},{liters:100}]}),v(2,225)),['1-2']);
  assert.deepEqual(R.sameDayVisits([v(1,490),v(2,100)],v(2,225)).map(x=>x.id),[1]);
 });
+
+test('Consumo por cliente: suma por ficha entre dos días, sin anuladas ni abiertas, con PDF',()=>{
+ const v=(id,client,customerId,day,liters,extra={})=>({id,client,customerId,vehicle:'camion',started:day+'T10:00:00Z',ended:day+'T10:05:00Z',discharges:[{liters}],...extra});
+ const list=[v('1','Bar Uno','C1','2026-12-01',240.45),v('2','BAR UNO','C1','2026-12-15',250,{vehicle:'furgoneta',customerTown:'LUGO'}),v('3','Bar Dós','C2','2026-12-15',490),
+  v('4','Bar Uno','C1','2026-12-16',100,{cancelledAt:'2026-12-16T12:00:00Z'}),v('5','Bar Uno','C1','2026-12-16',100,{ended:null}),v('6','Bar Uno','C1','2026-11-30',100),
+  v('7','bar uno',null,'2026-12-31',10,{started:'2026-12-31T22:59:00Z'}),v('8','Bar Uno','C1','2026-12-31',99,{started:'2026-12-31T23:30:00Z'})];
+ const c=R.buildConsumption(list,{from:'2026-12-01',to:'2026-12-31'});
+ assert.deepEqual(c.clients.map(x=>[x.customerId,x.liters,x.count,x.last]),[['C1',500.45,3,'2026-12-31'],['C2',490,1,'2026-12-15']]);
+ assert.equal(c.clients[0].town,'LUGO');assert.deepEqual(c.totals,{liters:990.45,count:4});
+ const pdf=Buffer.from(P.renderReport(c,R)).toString('latin1');
+ assert.ok(pdf.includes('Litros por cliente')&&pdf.includes('Detalle de entregas')&&pdf.includes('Periodo: 01/12/2026 a 31/12/2026')&&pdf.includes('990,45 L'));
+ assert.equal(R.consumptionFileName(c.from,c.to),'VISURA_TANQUES_CONSUMO_CLIENTES_2026-12-01_2026-12-31.pdf');
+ const none=R.buildConsumption(list,{from:'2026-12-31',to:'2026-12-01'});assert.equal(none.empty,true);assert.ok(P.renderReport(none,R).length>500);
+});

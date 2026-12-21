@@ -114,6 +114,28 @@
   list.forEach((a,i)=>{for(const b of list.slice(i+1))if(sameCustomer(a,b)&&sameLiters(visitLiters(a),visitLiters(b)))out.push([a,b]);});
   return out;
  }
- const api={madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES,DUPLICATE_TOLERANCE,visitLiters,sameLiters,sameDayVisits,duplicatePairs};
+ const spanishDay=d=>String(d||'').split('-').reverse().join('/');
+ /** Litros entregados a cada cliente entre dos días (incluidos). Solo visitas finalizadas y no anuladas. */
+ function buildConsumption(visits,options){
+  const o={from:'',to:'',provisionalReasons:[],...options};
+  const list=(visits||[]).filter(v=>{const day=madridDay(v.started);return v.ended&&!v.cancelledAt&&visitLiters(v)>0&&day&&day>=o.from&&day<=o.to;})
+   .sort((a,b)=>b.started.localeCompare(a.started));
+  const clients=[];
+  for(const v of list){
+   let c=clients.find(x=>sameCustomer(x,v));
+   if(!c){c={customerId:null,client:v.client,town:'',liters:0,count:0,last:'',deliveries:[]};clients.push(c);}
+   if(!c.customerId&&v.customerId){c.customerId=v.customerId;c.client=v.client;}
+   c.town=c.town||v.customerTown||'';
+   const liters=visitLiters(v),day=madridDay(v.started);
+   c.deliveries.push({day,vehicle:VEHICLE_NAMES[v.vehicle]||v.vehicle,liters});
+   c.liters=round(c.liters+liters);c.count++;if(day>c.last)c.last=day;
+  }
+  clients.sort((a,b)=>b.liters-a.liters||a.client.localeCompare(b.client,'es'));
+  return {kind:'consumo',title:'Consumo por cliente',date:o.to,from:o.from,to:o.to,dateText:spanishDay(o.from)+' a '+spanishDay(o.to),clients,
+   totals:{liters:round(clients.reduce((sum,c)=>sum+c.liters,0)),count:list.length},empty:!list.length,
+   provisional:o.provisionalReasons.length>0,reasons:o.provisionalReasons,generatedAt:o.generatedAt||new Date().toISOString(),cutoff:o.cutoff||null};
+ }
+ const consumptionFileName=(from,to)=>`VISURA_TANQUES_CONSUMO_CLIENTES_${from}_${to}.pdf`;
+ const api={buildConsumption,consumptionFileName,spanishDay,madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES,DUPLICATE_TOLERANCE,visitLiters,sameLiters,sameDayVisits,duplicatePairs};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankReport=api;
 })(typeof self!=='undefined'?self:this);

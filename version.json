@@ -1,1 +1,1 @@
-{"version":"0.10.13","notes":"Aviso al iniciar una descarga si el cliente ya tiene otra ese día, y lista de posibles duplicadas en Informes."}
+{"version":"0.10.14","notes":"Nuevo informe «Consumo por cliente» en Informes: litros y entregas de cada cliente entre dos fechas, con PDF."}

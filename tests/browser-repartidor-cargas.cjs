@@ -126,6 +126,17 @@ function mockFor(user){
  const g=await openDevice('gerencia');
  await g.page.waitForFunction(()=>state.visits.length===2);await g.page.evaluate(()=>navigate('informes'));
  assert.match(await g.page.locator('#duplicateNotice').innerText(),/Bar Prueba[\s\S]*490[\s\S]*487/i);
+ await g.page.locator('[data-view=clientes]').click();
+ assert.equal(await g.page.locator('#consumptionTotal').innerText(),'977 L');
+ await g.page.locator('[data-act=consumption-client]').click();
+ assert.match(await g.page.locator('#screen').innerText(),/2 entregas[\s\S]*Furgoneta[\s\S]*487 L[\s\S]*490 L/i);
+ if(process.env.SHOT)await g.page.screenshot({path:process.env.SHOT,fullPage:true});
+ const [pdf]=await Promise.all([g.page.waitForEvent('download'),g.page.locator('[data-act=consumption-pdf]').click()]);
+ assert.match(pdf.suggestedFilename(),/^VISURA_TANQUES_CONSUMO_CLIENTES_/);
+ await n.page.evaluate(()=>{reportFilters.view='clientes';return navigate('informes');});
+ assert.equal(await n.page.locator('[data-act=report-view],#consumptionTotal').count(),0,'el repartidor no ve el consumo por cliente');
+ await n.page.evaluate(()=>navigate('inicio'));
+ console.log('OK  Consumo por cliente: total, detalle y PDF solo en Operaciones');
  console.log('OK  Duplicadas: avisos al repartidor y lista en Informes');
  await n.page.reload();await n.page.waitForFunction(()=>TankCloud.member()?.active&&state.loads.length===1);
  console.log('OK  Nacho: carga y descarga sincronizadas; sin acceso a gestión');
