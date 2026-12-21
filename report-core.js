@@ -39,6 +39,9 @@
   };
   const vehicles={};
   for(const v of VEHICLES)vehicles[v]={id:v,name:VEHICLE_NAMES[v],loads:[],discharges:[]};
+  // «only» (solo Operaciones): PDF separado con solo cargas o solo descargas.
+  const only=o.scope==='gerencia'&&(o.only==='cargas'||o.only==='descargas')?o.only:'';
+  const showLoads=o.scope!=='reparto'&&only!=='descargas',showDischarges=o.scope!=='almacen'&&only!=='cargas';
   const unknownVehicle=[];let pendingInScope=0;
   for(const r of all){
    if(r.kind!=='movement'||r.deleted)continue;
@@ -46,6 +49,7 @@
    if(type!=='CARGA'&&type!=='DESCARGA')continue;
    if(madridDay(p.time)!==o.date)continue;
    if(!inScope(r,type))continue;
+   if((type==='CARGA'&&!showLoads)||(type==='DESCARGA'&&!showDischarges))continue;
    const vehicle=p.vehicle||r.vehicle;
    if(o.vehicle&&vehicle!==o.vehicle)continue;
    if(!vehicles[vehicle]){unknownVehicle.push(r.key);continue;}
@@ -79,18 +83,18 @@
   const reasons=[...o.provisionalReasons];
   if(pendingInScope)reasons.push(`${pendingInScope} operación(es) de este informe aún no están sincronizadas.`);
   const notes=[];
-  if(totals.cancelled)notes.push(`Incluye ${totals.cancelled.toLocaleString('es-ES')} L de descargas anuladas pendientes de conciliación por ${ops()}.`);
+  if(showDischarges&&totals.cancelled)notes.push(`Incluye ${totals.cancelled.toLocaleString('es-ES')} L de descargas anuladas pendientes de conciliación por ${ops()}.`);
   if(unknownVehicle.length)notes.push(`${unknownVehicle.length} movimiento(s) sin vehículo identificado no se incluyen.`);
-  if(all.some(r=>r.kind==='movement'&&!r.deleted&&madridDay(r.payload?.time)===o.date&&vehicles[r.payload?.vehicle||r.vehicle]&&r.payload?.type==='DESCARGA'))notes.push('Corregida: valor vigente tras la corrección. Anulada: pendiente de conciliar; sus litros cuentan hasta el ajuste de '+ops()+'.');
-  notes.push('La diferencia es cargas menos descargas del día; no equivale a existencias finales.');
-  const title=o.scope==='almacen'?'Informe de cargas — Operario':o.scope==='reparto'?'Informe de descargas — Operario':'Informe general — '+ops();
+  if(showDischarges&&all.some(r=>r.kind==='movement'&&!r.deleted&&madridDay(r.payload?.time)===o.date&&vehicles[r.payload?.vehicle||r.vehicle]&&r.payload?.type==='DESCARGA'))notes.push('Corregida: valor vigente tras la corrección. Anulada: pendiente de conciliar; sus litros cuentan hasta el ajuste de '+ops()+'.');
+  if(showLoads&&showDischarges)notes.push('La diferencia es cargas menos descargas del día; no equivale a existencias finales.');
+  const title=o.scope==='almacen'?'Informe de cargas — Operario':o.scope==='reparto'?'Informe de descargas — Operario':only==='cargas'?'Informe de cargas — '+ops():only==='descargas'?'Informe de descargas — '+ops():'Informe general — '+ops();
   return {title,date:o.date,scope:o.scope,operator:o.operator?author({owner_id:o.operator}):'',vehicleFilter:o.vehicle?VEHICLE_NAMES[o.vehicle]:'',vehicleId:VEHICLE_NAMES[o.vehicle]?o.vehicle:'',
    vehicles:VEHICLES.filter(v=>!o.vehicle||v===o.vehicle).map(v=>vehicles[v]),totals,provisional:reasons.length>0,reasons,notes,
-   showLoads:o.scope!=='reparto',showDischarges:o.scope!=='almacen',empty:totals.loadCount+totals.dischargeCount===0,
+   only,showLoads,showDischarges,empty:(showLoads?totals.loadCount:0)+(showDischarges?totals.dischargeCount:0)===0,
    generatedAt:o.generatedAt||new Date().toISOString(),cutoff:o.cutoff||null};
  }
  /** Con filtro de vehículo, el archivo se distingue del informe general del mismo día. */
- function fileName(date,vehicle=''){return `VISURA_TANQUES_MOVIMIENTOS_${date}${VEHICLE_NAMES[vehicle]?'_'+String(vehicle).toUpperCase():''}.pdf`;}
+ function fileName(date,vehicle='',only=''){const kind=only==='cargas'?'CARGAS':only==='descargas'?'DESCARGAS':'MOVIMIENTOS';return `VISURA_TANQUES_${kind}_${date}${VEHICLE_NAMES[vehicle]?'_'+String(vehicle).toUpperCase():''}.pdf`;}
  const api={madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankReport=api;
 })(typeof self!=='undefined'?self:this);

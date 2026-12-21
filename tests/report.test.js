@@ -121,3 +121,33 @@ test('Informe diario por vehículo: solo ese vehículo y archivo propio',()=>{
  assert.equal(R.fileName('2026-11-17','furgoneta'),'VISURA_TANQUES_MOVIMIENTOS_2026-11-17_FURGONETA.pdf');
  assert.equal(R.fileName('2026-11-17','otro'),'VISURA_TANQUES_MOVIMIENTOS_2026-11-17.pdf');
 });
+
+test('Operaciones: PDF separado solo de cargas y solo de descargas',()=>{
+ const c=R.buildDailyReport(day,{...base,scope:'gerencia',only:'cargas'});
+ assert.equal(c.title,'Informe de cargas — Operaciones');
+ assert.equal(c.showLoads,true);assert.equal(c.showDischarges,false);
+ assert.equal(c.totals.loads,700);assert.equal(c.totals.discharges,0);assert.equal(c.totals.dischargeCount,0);
+ assert.ok(c.vehicles.every(v=>v.discharges.length===0));
+ assert.ok(!c.notes.some(n=>/diferencia|Anulada/i.test(n)));
+ const ct=Buffer.from(P.renderReport(c,R)).toString('latin1');
+ assert.ok(ct.includes('Subtotal cargas'));assert.ok(!ct.includes('Subtotal descargas'));
+ assert.equal(R.fileName(c.date,c.vehicleId,c.only),'VISURA_TANQUES_CARGAS_2026-11-17.pdf');
+
+ const d=R.buildDailyReport(day,{...base,scope:'gerencia',only:'descargas',vehicle:'camion'});
+ assert.equal(d.title,'Informe de descargas — Operaciones');
+ assert.equal(d.showLoads,false);assert.equal(d.showDischarges,true);
+ assert.equal(d.totals.discharges,120);assert.equal(d.totals.loads,0);assert.equal(d.totals.loss,0);
+ const dt=Buffer.from(P.renderReport(d,R)).toString('latin1');
+ assert.ok(dt.includes('Subtotal descargas'));assert.ok(!dt.includes('Subtotal cargas'));
+ assert.equal(R.fileName(d.date,d.vehicleId,d.only),'VISURA_TANQUES_DESCARGAS_2026-11-17_CAMION.pdf');
+
+ const vacio=R.buildDailyReport(day.filter(r=>r.payload.type!=='DESCARGA'),{...base,scope:'gerencia',only:'descargas'});
+ assert.equal(vacio.empty,true,'sin descargas el PDF de descargas sale vacío aunque haya cargas');
+
+ // Los operarios no cambian: «only» solo aplica a Operaciones.
+ const alm=R.buildDailyReport(day,{...base,scope:'almacen',account:'alm',only:'descargas'});
+ assert.equal(alm.only,'');assert.equal(alm.title,'Informe de cargas — Operario');
+ // Sin «only», el informe general sigue igual.
+ const g=R.buildDailyReport(day,{...base,scope:'gerencia'});
+ assert.equal(g.showLoads&&g.showDischarges,true);assert.equal(R.fileName(g.date,g.vehicleId,g.only),'VISURA_TANQUES_MOVIMIENTOS_2026-11-17.pdf');
+});

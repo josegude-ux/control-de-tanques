@@ -3,6 +3,21 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.10 — 21/12/2026 · línea 300 TANQUES
+
+Petición de Jose (21/12): poder sacar un PDF solo con las cargas y otro solo con las descargas.
+
+### Informes de Operaciones
+- Debajo de «PDF completo (cargas y descargas)» hay dos botones nuevos: **PDF solo cargas** y **PDF solo descargas**.
+- Respetan la fecha y los filtros de operario y vehículo elegidos.
+- El PDF de cargas solo lleva cargas y merma; el de descargas solo descargas (con su estado Corregida/Anulada). Ninguno de los dos muestra la diferencia cargas − descargas.
+- Nombres de archivo: `VISURA_TANQUES_CARGAS_<fecha>[_VEHÍCULO].pdf` y `VISURA_TANQUES_DESCARGAS_<fecha>[_VEHÍCULO].pdf`. El completo mantiene `VISURA_TANQUES_MOVIMIENTOS_…`.
+- Los informes de los operarios de Almacén y Reparto no cambian (ya eran solo de cargas o solo de descargas).
+- Solo lectura: no toca movimientos, saldos, base de datos ni sincronización.
+
+### Pruebas
+- `tests/report.test.js`: nueva prueba de los PDF separados (contenido, totales, nombres de archivo, informe vacío y operarios sin cambios).
+
 ## 0.10.9 — 18/11/2026 · línea 300 TANQUES · PROBADO LAB
 
 Corrección de uso diario (decisión de 000, CP014: en esta app solo correcciones; las funciones nuevas van a TANQUES 4.0).
