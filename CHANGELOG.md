@@ -3,6 +3,10 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.16 — 21/12/2026 · línea 300 TANQUES
+
+- Petición de Jose (21/12): el logo de VISURA de la cabecera vuelve al inicio desde cualquier pantalla. Una descarga abierta o un dictado a medias se conservan.
+
 ## 0.10.15 — 21/12/2026 · línea 300 TANQUES
 
 Petición de Jose (21/12): introducir cargas y descargas hablando.
