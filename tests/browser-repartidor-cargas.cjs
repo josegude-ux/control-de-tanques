@@ -103,6 +103,30 @@ function mockFor(user){
  await waitSynced(n.page);
  assert.equal(await n.page.evaluate(()=>state.tanks.furgoneta[0]),490);
  assert.equal(await n.page.evaluate(()=>Object.keys(TankCloud.meta().conflicts).length),0);
+ // Segunda entrega al mismo cliente: avisa al iniciar y, con litros parecidos, al registrar.
+ await n.page.evaluate(()=>{window.asked=[];window.answer=true;window.confirm=m=>{asked.push(m);return answer;};});
+ const begin=async()=>{await n.page.evaluate(()=>navigate('visita'));await n.page.locator('#extraClient').fill('BAR PRUEBA');await n.page.locator('#extraVisitForm button').click();};
+ await n.page.evaluate(()=>{answer=false;});await begin();
+ assert.match(await n.page.evaluate(()=>asked.at(-1)),/ya tiene descarga hoy[\s\S]*490/);
+ assert.equal(await n.page.evaluate(()=>state.openVisit),null);
+ await n.page.evaluate(()=>{answer=true;});await begin();
+ await n.page.locator('#destTank').selectOption('1');
+ await n.page.evaluate(()=>{answer=false;});
+ await n.page.locator('#reading').fill('200');await n.page.locator('#dischargeForm button[type=submit]').click();
+ assert.doesNotMatch(await n.page.evaluate(()=>asked.at(-1)),/DUPLICADA/);
+ await n.page.locator('#reading').fill('487');await n.page.locator('#dischargeForm button[type=submit]').click();
+ assert.match(await n.page.evaluate(()=>asked.at(-1)),/POSIBLE DESCARGA DUPLICADA/);
+ assert.equal(await n.page.evaluate(()=>state.openVisit.discharges.length),0,'cancelar no guarda litros');
+ await n.page.evaluate(()=>{answer=true;});
+ await n.page.locator('#dischargeForm button[type=submit]').click();
+ await n.page.waitForFunction(()=>state.openVisit.discharges.length===1);
+ await n.page.locator('[data-act=finish-visit]').click();
+ await n.page.waitForFunction(()=>!state.openVisit&&state.visits.length===2);
+ await waitSynced(n.page);
+ const g=await openDevice('gerencia');
+ await g.page.waitForFunction(()=>state.visits.length===2);await g.page.evaluate(()=>navigate('informes'));
+ assert.match(await g.page.locator('#duplicateNotice').innerText(),/Bar Prueba[\s\S]*490[\s\S]*487/i);
+ console.log('OK  Duplicadas: avisos al repartidor y lista en Informes');
  await n.page.reload();await n.page.waitForFunction(()=>TankCloud.member()?.active&&state.loads.length===1);
  console.log('OK  Nacho: carga y descarga sincronizadas; sin acceso a gestión');
 

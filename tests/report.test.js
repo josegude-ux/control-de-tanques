@@ -159,3 +159,17 @@ test('Repartidor con permiso de cargas: informe con sus cargas y descargas, no l
  const sin=R.buildDailyReport(rows,{...base,scope:'reparto',account:'rep2'});
  assert.equal(sin.showLoads,false);assert.equal(sin.totals.loads,0);
 });
+
+test('Duplicadas: mismo cliente y día con margen de 5 L; ignora anuladas, otros días y otros litros',()=>{
+ const v=(id,liters,extra={})=>({id,client:'Bar Uno',customerId:'C1',vehicle:'camion',started:'2026-12-21T10:0'+id+':00Z',discharges:[{liters}],...extra});
+ const pairs=(...list)=>R.duplicatePairs(list,'2026-12-21').map(p=>p.map(x=>x.id).join('-'));
+ assert.deepEqual(pairs(v(1,224.9),v(2,225,{vehicle:'furgoneta'})),['1-2']);
+ assert.deepEqual(pairs(v(1,220),v(2,225)),['1-2']);
+ assert.deepEqual(pairs(v(1,219.99),v(2,225)),[]);
+ assert.deepEqual(pairs(v(1,225),v(2,225,{cancelledAt:'2026-12-21T11:00:00Z'})),[]);
+ assert.deepEqual(pairs(v(1,225),v(2,225,{started:'2026-12-20T10:00:00Z'})),[]);
+ assert.deepEqual(pairs(v(1,225),v(2,225,{customerId:'C2'})),[]);
+ assert.deepEqual(pairs(v(1,225,{customerId:null,client:'BAR ÚNO'}),v(2,225)),['1-2']);
+ assert.deepEqual(pairs(v(1,225,{discharges:[{liters:125},{liters:100}]}),v(2,225)),['1-2']);
+ assert.deepEqual(R.sameDayVisits([v(1,490),v(2,100)],v(2,225)).map(x=>x.id),[1]);
+});

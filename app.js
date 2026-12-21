@@ -2,7 +2,7 @@
 // Versión 0.9.6: existencias iniciales provisionales y conciliación pendiente (demo).
 // TankConfig (demo/staging) aísla IndexedDB respecto a producción.
 const STORE=(typeof window!=='undefined'&&window.TankConfig&&window.TankConfig.idbName)||'cdt_demo_v1';
-const APP_VERSION='0.10.12';
+const APP_VERSION='0.10.13';
 const litres=n=>{const v=Math.round(Number(n)*100)/100;return Number.isFinite(v)?v:NaN;};
 let formBusy=false;
 const UPDATE_CHECK_MS=6*60*60*1000;
@@ -164,6 +164,7 @@ function customerTankSnapshot(c){
 function visitDestinationOptions(v){return Array.isArray(v.customerTanks)?v.customerTanks:[{id:'1',capacity:500,label:'Tanque cliente 1 · 500 L'},{id:'2',capacity:500,label:'Tanque cliente 2 · 500 L'},{id:'3',capacity:250,label:'Tanque cliente 3 · 250 L'}];}
 function destinationOptions(v,selected=''){return visitDestinationOptions(v).map(t=>`<option value="${esc(t.id)}" ${String(selected)===t.id?'selected':''}>${esc(t.label)}</option>`).join('');}
 function validDestination(v,id){return visitDestinationOptions(v).some(t=>t.id===String(id));}
+function visitSummary(v){const R=window.TankReport;return `${R.VEHICLE_NAMES[v.vehicle]||v.vehicle} · ${R.madridTime(v.started)} · ${fmt(R.visitLiters(v))} L`;}
 async function beginDelivery(entry,client,reason,customerId=null,physicalConfirmed=false){
  const selected=customerId?(state.customers||[]).find(c=>c.id===customerId):null;
  if(customerId&&(!TankCloud.connected()||!selected))return toast('Cliente no disponible. Sincroniza y vuelve a seleccionarlo');
@@ -174,6 +175,8 @@ async function beginDelivery(entry,client,reason,customerId=null,physicalConfirm
  if(!TankCloud.canOperate())return;
  if(!TankRoles.canDischarge(state))return toast('Perfil sin acceso a Descarga');
  if(state.openVisit)return toast('Ya hay una descarga abierta');
+ const earlier=window.TankReport.sameDayVisits(state.visits,{id:null,client,customerId:selected?.id||null,started:now()});
+ if(earlier.length&&!confirm(`OJO: ${client} ya tiene descarga hoy:\n${earlier.map(visitSummary).join('\n')}\n\n¿Es otra entrega distinta y quieres continuar?`))return;
  state.openVisit={id:uid(),client,vehicle:state.vehicle,started:now(),reading:0,segment:0,resets:[],corrections:[],lastSource:0,discharges:[],planEntryId:entry?.id||null,plannedLiters:entry?.liters||0,plannedDate:entry?.date||null,unplannedReason:reason||null,...(selected?{customerId:selected.id,customerTown:selected.poblacion||'',customerTanks:tanks,customerCatalogConfirmedAt:now()}: {})};
  await persist();
 }
@@ -862,10 +865,12 @@ function reportsPage(){
  if(!rep)return '<h2 class="heading">Informes</h2><div class="empty">Necesitas una cuenta activa para consultar informes.</div>';
  const ger=rep.scope==='gerencia',src=TankCloud.connected()?TankCloud.reportSource():{members:[]};
  const L=n=>fmt(n)+' L';
+ const duplicates=ger?window.TankReport.duplicatePairs(state.visits,rep.date):[];
  const filters=ger?`<label class="field">Operario<select id="reportOperator"><option value="">Todos los operarios</option>${(src.members||[]).map(m=>`<option value="${esc(m.user_id)}" ${reportFilters.reportOperator===m.user_id?'selected':''}>${esc(m.nombre||m.user_id)} · ${esc(roleNames[m.role]||m.role||'')}</option>`).join('')}</select></label><label class="field">Vehículo<select id="reportVehicle"><option value="">Todos los vehículos</option><option value="camion" ${reportFilters.reportVehicle==='camion'?'selected':''}>Camión</option><option value="furgoneta" ${reportFilters.reportVehicle==='furgoneta'?'selected':''}>Furgoneta</option></select></label>`:'';
  const rows=rep.vehicles.map(v=>card(`<h3>${esc(v.name)}</h3>${rep.showLoads?`<div class="row"><span>Cargas (${v.totals.loadCount})</span><b>${L(v.totals.loads)}</b></div>`:''}${rep.showDischarges?`<div class="row"><span>Descargas (${v.totals.dischargeCount})</span><b>${L(v.totals.discharges)}</b></div>`:''}${rep.showLoads&&rep.showDischarges?`<div class="row"><span>Diferencia cargas − descargas</span><b>${L(v.totals.difference)}</b></div>`:''}`)).join('');
  return `<h2 class="heading">${ger?'Informes · Movimientos diarios':'Mis informes'}</h2>
  ${card(`<p class="hint">${esc(rep.title)}. ${rep.scope==='almacen'?'Incluye solo tus cargas.':rep.scope==='reparto'?(rep.showLoads?'Incluye solo tus cargas y descargas.':'Incluye solo tus descargas.'):'Incluye todas las cargas y descargas del día.'}</p><label class="field">Fecha<input type="date" id="reportDate" value="${esc(rep.date)}" max="${esc(window.TankReport.madridDay(now()))}"></label>${filters}`)}
+ ${duplicates.length?`<div class="notice" id="duplicateNotice"><b>Posibles descargas duplicadas</b>${duplicates.map(([a,b])=>`<p>${esc(a.client)}<br>${esc(visitSummary(a))}<br>${esc(visitSummary(b))}</p>`).join('')}<p class="hint">Mismo cliente y mismo día, con ${window.TankReport.DUPLICATE_TOLERANCE} L de diferencia como máximo. No se ha borrado nada: los litros siguen contando.</p></div>`:''}
  ${rep.provisional?`<div class="notice">PROVISIONAL · ${esc(rep.reasons.join(' '))}</div>`:''}
  ${rep.empty?'<div class="empty">Sin movimientos registrados para esta fecha.</div>':rows}
  ${rep.empty?'':card(`<h3>Total del día</h3>${rep.showLoads?`<div class="row"><span>Cargas</span><b>${L(rep.totals.loads)}</b></div>`:''}${rep.showDischarges?`<div class="row"><span>Descargas</span><b>${L(rep.totals.discharges)}</b></div>`:''}`)}
@@ -885,7 +890,7 @@ async function navigate(page){if(TankCloud.connected()){const role=TankCloud.mem
 async function processLoad(form){if(!TankCloud.canOperate())return;if(!TankRoles.canLoad(state))return toast('Perfil sin acceso a Carga');const vehicle=el('loadVehicle').value,index=Number(el('loadTank').value),amount=litres(el('loadLiters').value),old=litres(state.tanks[vehicle][index]),discard=el('residual').value==='desechar',merma=discard?old:0;const remaining=discard?0:old;if(!Number.isFinite(amount)||amount<=0||litres(amount+remaining)>1000||(state.stockAdjustment?.cisternKnown!==false&&amount>state.cisterna))return toast('Revisa la cantidad, la capacidad del tanque y la cisterna');if(!confirm(`Registrar ${fmt(amount)} L al ${vehicle}, tanque ${index+1}${merma?` y merma de ${fmt(merma)} L`:''}?`))return;
 invalidateDraft('almacen');state.tanks[vehicle][index]=litres(remaining+amount);if(state.stockAdjustment?.cisternKnown!==false)state.cisterna=litres(state.cisterna-amount);const at=now();state.loads.push({id:uid(),vehicle,index,amount,merma,at,cisternPending:state.stockAdjustment?.cisternKnown===false});state.log.push({title:'Carga',desc:`${vehicle} · Tanque ${index+1} · ${fmt(amount)} L${merma?` · Merma ${fmt(merma)} L`:''}`,at});toast('Carga guardada');await persist()}
 async function startVisit(){if(isR2PendingName(el('client')?.value))return toast('Cliente R2 pendiente de validación operativa');if(!TankCloud.canOperate())return;if(state.openVisit)return toast('Ya hay una visita abierta');state.openVisit={id:uid(),client:el('client').value,vehicle:state.vehicle,started:now(),reading:0,segment:0,resets:[],corrections:[],lastSource:0,discharges:[]};await persist()}
-async function discharge(){if(!TankCloud.canOperate())return;const v=state.openVisit;if(!v)return;const source=Number(el('sourceTank').value),dest=el('destTank').value,reading=litres(el('reading').value),raw=el('reading').value;const qty=litres(reading-v.reading);if(!validDestination(v,dest)||!Number.isInteger(source)||source<0||source>=state.tanks[v.vehicle].length||raw.trim()===''||!Number.isFinite(reading)||qty<=0||qty>state.tanks[v.vehicle][source])return toast('Lectura inválida o litros insuficientes en el tanque');if(!confirm(`Registrar ${fmt(qty)} L desde tanque ${source+1} a tanque cliente ${dest}?`))return;invalidateDraft('reparto');state.tanks[v.vehicle][source]=litres(state.tanks[v.vehicle][source]-qty);v.lastSource=source;v.reading=reading;v.discharges.push({id:uid(),source,dest,reading,liters:qty,segment:v.segment||0,at:now()});await persist();toast(`Registrados ${fmt(qty)} L. Selecciona otra vez el tanque del cliente.`)}
+async function discharge(){if(!TankCloud.canOperate())return;const v=state.openVisit;if(!v)return;const source=Number(el('sourceTank').value),dest=el('destTank').value,reading=litres(el('reading').value),raw=el('reading').value;const qty=litres(reading-v.reading);if(!validDestination(v,dest)||!Number.isInteger(source)||source<0||source>=state.tanks[v.vehicle].length||raw.trim()===''||!Number.isFinite(reading)||qty<=0||qty>state.tanks[v.vehicle][source])return toast('Lectura inválida o litros insuficientes en el tanque');const total=window.TankReport.visitLiters(v)+qty,repeated=window.TankReport.sameDayVisits(state.visits,v).filter(x=>window.TankReport.sameLiters(window.TankReport.visitLiters(x),total));if(!confirm(`${repeated.length?`POSIBLE DESCARGA DUPLICADA. ${v.client} ya tiene hoy los mismos litros:\n${repeated.map(visitSummary).join('\n')}\n\nSi es la misma, pulsa Cancelar.\n\n`:''}Registrar ${fmt(qty)} L desde tanque ${source+1} a tanque cliente ${dest}?`))return;invalidateDraft('reparto');state.tanks[v.vehicle][source]=litres(state.tanks[v.vehicle][source]-qty);v.lastSource=source;v.reading=reading;v.discharges.push({id:uid(),source,dest,reading,liters:qty,segment:v.segment||0,at:now()});await persist();toast(`Registrados ${fmt(qty)} L. Selecciona otra vez el tanque del cliente.`)}
 function calcRevised(v,id,nextReading){
  const array=v.discharges.map(d=>({...d})); const at=array.findIndex(d=>d.id===id);
  if(at<0)throw Error('No se encontró la descarga');

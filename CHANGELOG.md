@@ -3,6 +3,17 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.13 — 21/12/2026 · línea 300 TANQUES
+
+Petición de Jose (21/12): control de descargas duplicadas, con tolerancia en los litros (224,90 y 225 son la misma).
+
+### Aviso de descargas duplicadas
+- Al iniciar una descarga, avisa si el cliente ya tiene otra ese día. Al registrar los litros, avisa de posible duplicada si el total coincide con un margen de 5 L.
+- Son avisos, no bloqueos: puede haber dos entregas reales al mismo cliente el mismo día.
+- Operaciones ve en Informes las posibles duplicadas del día elegido, entre todos los usuarios y vehículos.
+- Límite: cada repartidor solo ve sus propias visitas, así que en su móvil no se le avisa de lo que haya apuntado otro. Esas parejas salen en Informes.
+- Sin cambios en la base de datos ni en los litros guardados.
+
 ## 0.10.12 — 21/12/2026 · línea 300 TANQUES
 
 Petición de Jose (21/12): Nacho es repartidor y también realiza cargas; Iván solo reparte.
