@@ -1,0 +1,14 @@
+/* Dictar operaciones */
+.dict-text{width:100%;min-height:9.5rem;font-size:1.1rem;line-height:1.45;padding:.8rem;border:2px solid #b61b32;border-radius:.8rem;box-sizing:border-box;font-family:inherit;background:#fff;color:#1d1d1f}
+.dict-item{border-left:6px solid #2f7d4f}
+.dict-item.is-doubt{border-left-color:#d98200}
+.dict-item.is-error{border-left-color:#c62828}
+.dict-item .dict-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.dict-item .dict-wide{grid-column:1/-1}
+.dict-heard{margin:.1rem 0 .6rem;color:#5b5b60;font-size:.9rem}
+.dict-msg{margin:.5rem 0 0;padding:.55rem .7rem;border-radius:.5rem;font-size:.95rem}
+.dict-msg.error{background:#fde8e8;color:#8e1515;font-weight:600}
+.dict-msg.doubt{background:#fff1d6;color:#6b4100;font-weight:600}
+.dict-msg.note{background:#eef1f5;color:#3c4350}
+.dict-client{margin:.1rem 0;font-weight:700}
+.dict-liters{margin:.1rem 0;font-size:1.6rem;font-weight:800}
