@@ -95,6 +95,25 @@
  }
  /** Con filtro de vehículo, el archivo se distingue del informe general del mismo día. */
  function fileName(date,vehicle='',only=''){const kind=only==='cargas'?'CARGAS':only==='descargas'?'DESCARGAS':'MOVIMIENTOS';return `VISURA_TANQUES_${kind}_${date}${VEHICLE_NAMES[vehicle]?'_'+String(vehicle).toUpperCase():''}.pdf`;}
- const api={madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES};
+ /** Litros de margen para considerar que dos apuntes son la misma descarga (224,90 y 225). */
+ const DUPLICATE_TOLERANCE=5;
+ const visitLiters=v=>round((v?.discharges||[]).reduce((sum,d)=>sum+(Number(d.liters)||0),0));
+ const plain=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ /** Mismo cliente: por ficha si ambas visitas la tienen; si no, por nombre. */
+ function sameCustomer(a,b){return a.customerId&&b.customerId?a.customerId===b.customerId:!!plain(a.client)&&plain(a.client)===plain(b.client);}
+ const sameLiters=(a,b)=>Math.abs(round(a-b))<=DUPLICATE_TOLERANCE;
+ /** Otras visitas vigentes al mismo cliente en el mismo día, de cualquier vehículo. */
+ function sameDayVisits(visits,visit){
+  const day=madridDay(visit.started);
+  return (visits||[]).filter(v=>v.id!==visit.id&&!v.cancelledAt&&visitLiters(v)>0&&madridDay(v.started)===day&&sameCustomer(v,visit));
+ }
+ /** Parejas de visitas de un día con el mismo cliente y litros dentro del margen. */
+ function duplicatePairs(visits,date){
+  const list=(visits||[]).filter(v=>!v.cancelledAt&&visitLiters(v)>0&&madridDay(v.started)===date).sort((a,b)=>a.started.localeCompare(b.started));
+  const out=[];
+  list.forEach((a,i)=>{for(const b of list.slice(i+1))if(sameCustomer(a,b)&&sameLiters(visitLiters(a),visitLiters(b)))out.push([a,b]);});
+  return out;
+ }
+ const api={madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES,DUPLICATE_TOLERANCE,visitLiters,sameLiters,sameDayVisits,duplicatePairs};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankReport=api;
 })(typeof self!=='undefined'?self:this);
