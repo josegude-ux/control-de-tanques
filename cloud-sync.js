@@ -43,6 +43,8 @@ const TankCloud=(()=>{
  const key=()=>`${META_PREFIX}:${account}`;
  const connected=()=>!!account;
  const permitted=r=>member?.active&&(member.role==='gerencia'||member.role===r);
+ /** Permiso «repartidor que también carga»: viene del servidor y se refresca antes de cada hydrate. */
+ const setLoadAccess=s=>{s.canLoad=!!member?.active&&member.role==='reparto'&&member.can_load===true;return s;};
  const canAdjustStock=()=>!!member?.active&&member.role==='gerencia';
  const roleDefault=()=>member?.role==='gerencia'?'gerencia':(['almacen','reparto'].includes(member?.role)?member.role:'reparto');
  const status=()=>{
@@ -100,6 +102,7 @@ const TankCloud=(()=>{
   // se tienen en cuenta en las existencias visibles de otro perfil.
   const stagedMeta=C.copy(meta),stagedState=C.copy(state);
   const visible=visibleMeta(stagedMeta);
+  setLoadAccess(stagedState);
   if(member?.role==='reparto'&&!['camion','furgoneta'].includes(stagedState.vehicle))stagedState.vehicle=member.vehicle||'camion';
   C.hydrate(visible,stagedState,account);applyBalances(stagedState,visible);
   if(member&&!member.active)stagedState.page='admin';
@@ -201,6 +204,7 @@ const TankCloud=(()=>{
   if(!connected())return false;
   if(!permitted(role)){toast('Este usuario no tiene permiso para ese perfil');return true;}
   await save(state);state=await dbGet(profileKeys[role])||fresh(role);state.role=role;state.page='inicio';
+  setLoadAccess(state);
   if(member.role==='reparto'&&!['camion','furgoneta'].includes(state.vehicle))state.vehicle=member.vehicle||'camion';C.hydrate(visibleMeta(),state,account);applyBalances(state,visibleMeta());
   meta.last[role]=Object.fromEntries(Object.entries(C.extract(state)).map(([k,r])=>[k,C.signature(r)]));
   await tx([[profileKeys[role],state],[key(),meta]]);render();return true;
@@ -221,6 +225,7 @@ const TankCloud=(()=>{
   meta=await dbGet(key())||C.empty();
   meta.pending=meta.pending||{};meta.rows=meta.rows||{};meta.last=meta.last||{};meta.conflicts=meta.conflicts||{};
   const role=roleDefault();state=await dbGet(profileKeys[role])||fresh(role);state.role=role;state.page=member?.active?'inicio':'admin';
+  setLoadAccess(state);
   if(member?.active){if(member.role==='reparto'&&!['camion','furgoneta'].includes(state.vehicle))state.vehicle=member.vehicle||'camion';C.hydrate(visibleMeta(),state,account);applyBalances(state,visibleMeta());meta.last[role]=Object.fromEntries(Object.entries(C.extract(state)).map(([k,r])=>[k,C.signature(r)]));}
   else if(count()){message=`Cuenta desactivada o pendiente · ${count()} cambios locales conservados`;}
   else message=member?.active?'Conectado · sincronización automática':'Cuenta pendiente de autorización';
@@ -273,9 +278,9 @@ const TankCloud=(()=>{
   }
   if(act==='members'){const {data,error}=await client.from('tanques_members').select('*').order('nombre');if(error)throw error;members=data;render();return;}
   if(act==='member-save'){
-   const id=button.dataset.id,role=document.getElementById('memberRole-'+id).value,vehicle=document.getElementById('memberVehicle-'+id).value;
+   const id=button.dataset.id,role=document.getElementById('memberRole-'+id).value,vehicle=document.getElementById('memberVehicle-'+id).value,canLoad=role==='reparto'&&!!document.getElementById('memberLoad-'+id)?.checked;
    if(id===account)throw Error('No puedes cambiar tu propio acceso desde aquí');
-   const {error}=await client.from('tanques_members').update({role,active:role!=='pendiente',vehicle:role==='reparto'?vehicle:null}).eq('user_id',id);if(error)throw error;toast('Permisos guardados');return;
+   const {error}=await client.from('tanques_members').update({role,active:role!=='pendiente',vehicle:role==='reparto'?vehicle:null,can_load:canLoad}).eq('user_id',id);if(error)throw error;toast('Permisos guardados');return;
   }
   if(act==='conflict-remote'||act==='conflict-local'){
    const k=button.dataset.key,r=meta.conflicts[k];if(!r)return;
@@ -297,7 +302,7 @@ const TankCloud=(()=>{
    :`<p class="hint">Usa la cuenta de Control de Cargas. Los perfiles anteriores quedan conservados en este móvil; la cuenta conectada tiene su propio espacio.</p>`;
   const login=!connected()?`${envHint}<form id="cloudLoginForm" class="form"><label class="field">Correo<input id="cloudEmail" type="email" autocomplete="username" required></label><label class="field">Contraseña<input id="cloudPassword" type="password" autocomplete="current-password" required minlength="8"></label><button class="btn" type="submit">Conectar cuenta</button></form><button class="btn secondary" data-cloud="recover">Recuperar contraseña</button><button class="btn secondary" data-cloud="signup">Crear cuenta de trabajador</button>`:`<p>${esc(member?.nombre||user?.email||'Cuenta conectada')} · ${esc(member?.role||'pendiente')}${IS_STAGING?' · DEMO':''}</p><button class="btn secondary" data-cloud="logout">Cerrar sesión</button>`;
   const conflicts=Object.entries(meta.conflicts).map(([k,r])=>`<details><summary>Revisar ${esc(k)}</summary><p>Versión del servidor</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r.payload,null,2))}</pre><p>Tu versión pendiente</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(meta.pending[k]?.payload,null,2))}</pre><button class="btn secondary" data-cloud="conflict-remote" data-key="${esc(k)}">Usar remota</button><button class="btn" data-cloud="conflict-local" data-key="${esc(k)}">Aplicar mi cambio</button></details>`).join('');
-  const management=member?.role==='gerencia'?`<button class="btn secondary" data-cloud="members">Gestionar accesos</button><button class="btn secondary" data-cloud="import-catalog">Recuperar clientes del perfil anterior</button>${members.map(m=>`<div class="card"><b>${esc(m.nombre)}</b><select id="memberRole-${m.user_id}">${['pendiente','gerencia','almacen','reparto'].map(r=>`<option ${m.role===r?'selected':''}>${r}</option>`).join('')}</select><select id="memberVehicle-${m.user_id}"><option value="camion" ${m.vehicle==='camion'?'selected':''}>Camión</option><option value="furgoneta" ${m.vehicle==='furgoneta'?'selected':''}>Furgoneta</option></select><button class="btn secondary" data-cloud="member-save" data-id="${m.user_id}">Guardar acceso</button></div>`).join('')}`:'';
+  const management=member?.role==='gerencia'?`<button class="btn secondary" data-cloud="members">Gestionar accesos</button><button class="btn secondary" data-cloud="import-catalog">Recuperar clientes del perfil anterior</button>${members.map(m=>`<div class="card"><b>${esc(m.nombre)}</b><select id="memberRole-${m.user_id}">${['pendiente','gerencia','almacen','reparto'].map(r=>`<option ${m.role===r?'selected':''}>${r}</option>`).join('')}</select><select id="memberVehicle-${m.user_id}"><option value="camion" ${m.vehicle==='camion'?'selected':''}>Camión</option><option value="furgoneta" ${m.vehicle==='furgoneta'?'selected':''}>Furgoneta</option></select><label class="check"><input type="checkbox" id="memberLoad-${m.user_id}" ${m.can_load?'checked':''}> Repartidor que también hace cargas</label><button class="btn secondary" data-cloud="member-save" data-id="${m.user_id}">Guardar acceso</button></div>`).join('')}`:'';
   return `<div class="card"><h3>Cuenta y sincronización automática</h3><p>${esc(status())}</p>${deactivated}${pendingHint}${login}<p class="hint">Al guardar, al recuperar conexión y mientras la app está abierta se sincroniza automáticamente. Si iPhone suspende la app, continúa al abrirla de nuevo.</p>${conflicts}${management}<div id="cloudPasswordPanel" hidden><form id="cloudPasswordForm"><input id="cloudNewPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Nueva contraseña"><button class="btn">Guardar contraseña</button></form></div></div>`;
  }
  function decorate(){

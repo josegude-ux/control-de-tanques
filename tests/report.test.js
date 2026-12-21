@@ -151,3 +151,11 @@ test('Operaciones: PDF separado solo de cargas y solo de descargas',()=>{
  const g=R.buildDailyReport(day,{...base,scope:'gerencia'});
  assert.equal(g.showLoads&&g.showDischarges,true);assert.equal(R.fileName(g.date,g.vehicleId,g.only),'VISURA_TANQUES_MOVIMIENTOS_2026-11-17.pdf');
 });
+
+test('Repartidor con permiso de cargas: informe con sus cargas y descargas, no las de otros',()=>{
+ const rows=[...day,mv('c3','CARGA','furgoneta',980,'2026-11-17T06:30:00Z','rep2')];
+ const r=R.buildDailyReport(rows,{...base,scope:'reparto',account:'rep2',canLoad:true});
+ assert.equal(r.totals.loads,980);assert.equal(r.totals.discharges,80);assert.equal(r.title,'Informe de cargas y descargas — Operario');
+ const sin=R.buildDailyReport(rows,{...base,scope:'reparto',account:'rep2'});
+ assert.equal(sin.showLoads,false);assert.equal(sin.totals.loads,0);
+});

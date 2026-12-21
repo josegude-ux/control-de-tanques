@@ -68,7 +68,7 @@
  }
 
  /** Carga y Descarga: Operaciones (rol interno 'gerencia') tiene acceso completo. */
- function canLoad(s){return s?.role==='almacen'||s?.role==='gerencia';}
+ function canLoad(s){return s?.role==='almacen'||s?.role==='gerencia'||(s?.role==='reparto'&&s.canLoad===true);}
  function canDischarge(s){return s?.role==='reparto'||s?.role==='gerencia';}
  /** Conectado, Operaciones ve visitas de todos: solo puede reabrir/continuar las suyas.
      ownVisitIds lo rellena sync-core.hydrate fuera del payload sincronizado. */
