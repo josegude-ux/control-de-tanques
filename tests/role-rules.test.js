@@ -62,3 +62,8 @@ test('ownsVisit: conectada, Operaciones solo opera sus propias visitas',()=>{
  assert.equal(R.ownsVisit({role:'reparto'},v,true),true,'Reparto ya solo recibe las suyas');
  assert.equal(R.ownsVisit({role:'gerencia'},null,true),false);
 });
+
+test('repartidor con permiso de cargas: Carga y Descarga; solo con la marca exacta',()=>{
+ assert.equal(R.canLoad({role:'reparto',canLoad:true}),true);assert.equal(R.canDischarge({role:'reparto',canLoad:true}),true);
+ assert.equal(R.canLoad({role:'reparto',canLoad:'true'}),false);assert.equal(R.canLoad({role:'pendiente',canLoad:true}),false);
+});

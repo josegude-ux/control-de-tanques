@@ -3,6 +3,20 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.12 — 21/12/2026 · línea 300 TANQUES
+
+Petición de Jose (21/12): Nacho es repartidor y también realiza cargas; Iván solo reparte.
+
+### Permiso «repartidor que también hace cargas»
+- Nueva marca por usuario (`tanques_members.can_load`), desactivada por defecto. Se cambia en Más → Gestionar accesos.
+- Con la marca, el repartidor ve **Carga** además de Descarga, y su informe incluye sus cargas y sus descargas.
+- No da acceso a ajustar existencias, planificación, clientes ni accesos. El servidor lo comprueba siempre.
+- Los demás repartidores, Almacén y Operaciones no cambian.
+- Base de datos: `database/repartidor-con-cargas.sql` (aplicar antes de publicar).
+
+### Pruebas
+- `tests/sync-core.test.js`, `tests/role-rules.test.js`, `tests/report.test.js` y `tests/browser-repartidor-cargas.cjs`.
+
 ## 0.10.11 — 21/12/2026 · línea 300 TANQUES
 
 Petición de Jose (21/12): planificar la semana con los clientes del catálogo, que la app tenía bloqueados como «R2 pendientes de validación».

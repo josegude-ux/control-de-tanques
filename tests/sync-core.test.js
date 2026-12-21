@@ -90,3 +90,17 @@ test('Operaciones: hidratar no reenvía cargas ni visitas de otros',()=>{
  C.capture(m,s,'boss');
  assert.deepEqual(Object.keys(m.pending),[]);
 });
+test('repartidor con permiso de cargas: emite y ve solo las suyas; sin permiso, ninguna',()=>{
+ const member={role:'reparto',active:true,vehicle:'furgoneta',can_load:true};
+ const other={key:'movement:x1',kind:'movement',owner_id:'boss',vehicle:'camion',revision:1,payload:{id:'x1',type:'CARGA',vehicle:'camion',tank:1,litres:50,loss:0,time:'2026-10-23T07:00:00Z'}};
+ const m=C.empty();C.receive(m,[opening,other]);
+ const s={role:'reparto',canLoad:true,loads:[structuredClone(load)],visits:[],openVisit:null};
+ C.capture(m,s,'nacho');assert.deepEqual(Object.keys(m.pending),['movement:l1']);
+ const row=m.pending['movement:l1'];
+ assert.equal(C.permittedPending(row,member,'nacho'),true);
+ assert.equal(C.permittedPending(row,{...member,can_load:false},'nacho'),false);
+ assert.equal(C.permittedPending({...row,kind:'adjustment',payload:{}},member,'nacho'),false);
+ C.hydrate(m,s,'nacho');assert.deepEqual(s.loads.map(l=>l.id),['l1']);
+ s.canLoad=false;C.hydrate(m,s,'nacho');assert.deepEqual(s.loads,[]);
+ assert.deepEqual(Object.keys(C.extract({role:'reparto',loads:[load]})),[]);
+});

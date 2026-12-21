@@ -14,7 +14,8 @@
   const out={};
   const add=(kind,id,payload,vehicle=null,deleted=false)=>{const key=kind+':'+id;out[key]={key,kind,payload:copy(payload),vehicle,deleted};};
   // Operaciones (rol interno 'gerencia') tiene acceso completo a Carga y Descarga: emite como Almacén y como Reparto.
-  if(s.role==='almacen'||s.role==='gerencia'){
+  // Un repartidor con permiso de cargas (tanques_members.can_load) emite además las suyas.
+  if(s.role==='almacen'||s.role==='gerencia'||(s.role==='reparto'&&s.canLoad===true)){
    for(const l of s.loads||[]){
     if(!Number.isInteger(l.index)||l.index<0)continue;
     add('movement',l.id,{id:l.id,type:'CARGA',vehicle:l.vehicle,tank:l.index+1,litres:litres(l.amount),loss:litres(l.merma||0),time:l.at,cisternPending:!!l.cisternPending},l.vehicle);
@@ -126,7 +127,7 @@
    // Cualquier repartidor puede llevar camión o furgoneta.
    if(!['camion','furgoneta'].includes(row.vehicle))return false;
    return row.kind==='visit'||row.kind==='provisional'
-    ||(row.kind==='movement'&&p.type==='DESCARGA');
+    ||(row.kind==='movement'&&(p.type==='DESCARGA'||(p.type==='CARGA'&&member.can_load===true)));
   }
   return false;
  }
@@ -188,9 +189,11 @@
  function hydrate(meta,s,user,member=null){
   const rows=effective(meta,member,user),get=k=>rows.filter(r=>r.kind===k).map(r=>copy(r.payload));
   // Cargas: Almacén ve todas; Reparto no las materializa en su perfil (solo saldos vía balances).
-  const loads=get('movement').filter(m=>m.type==='CARGA'&&Number.isInteger(m.tank)&&m.tank>=1)
+  // Con permiso de cargas, Reparto materializa SOLO las suyas (nunca reenvía las de otros).
+  const own=s.role==='reparto'?new Set(rows.filter(r=>r.kind==='movement'&&r.owner_id===user).map(r=>r.payload.id)):null;
+  const loads=get('movement').filter(m=>m.type==='CARGA'&&Number.isInteger(m.tank)&&m.tank>=1&&(!own||own.has(m.id)))
    .map(m=>({id:m.id,vehicle:m.vehicle,index:m.tank-1,amount:litres(m.litres),merma:litres(m.loss),at:m.time,cisternPending:m.cisternPending}));
-  s.loads=s.role==='reparto'?[]:loads;
+  s.loads=s.role==='reparto'&&s.canLoad!==true?[]:loads;
   // Visitas: Gerencia todas; Reparto solo las propias (no las de otro vehículo/conductor).
   const visitRows=rows.filter(r=>r.kind==='visit'&&(s.role==='gerencia'||r.owner_id===user));
   s.visits=visitRows.map(r=>copy(r.payload)).filter(v=>v.ended);

@@ -33,7 +33,7 @@
   const author=r=>r.owner_id?(o.names[r.owner_id]||('Usuario '+String(r.owner_id).slice(0,6))):'Autor no verificable';
   const inScope=(r,type)=>{
    if(o.scope==='almacen')return type==='CARGA'&&!!r.owner_id&&r.owner_id===o.account;
-   if(o.scope==='reparto')return type==='DESCARGA'&&!!r.owner_id&&r.owner_id===o.account;
+   if(o.scope==='reparto')return (type==='DESCARGA'||o.canLoad===true)&&!!r.owner_id&&r.owner_id===o.account;
    if(o.scope==='gerencia')return !o.operator||r.owner_id===o.operator;
    return false;
   };
@@ -41,7 +41,7 @@
   for(const v of VEHICLES)vehicles[v]={id:v,name:VEHICLE_NAMES[v],loads:[],discharges:[]};
   // «only» (solo Operaciones): PDF separado con solo cargas o solo descargas.
   const only=o.scope==='gerencia'&&(o.only==='cargas'||o.only==='descargas')?o.only:'';
-  const showLoads=o.scope!=='reparto'&&only!=='descargas',showDischarges=o.scope!=='almacen'&&only!=='cargas';
+  const showLoads=(o.scope!=='reparto'||o.canLoad===true)&&only!=='descargas',showDischarges=o.scope!=='almacen'&&only!=='cargas';
   const unknownVehicle=[];let pendingInScope=0;
   for(const r of all){
    if(r.kind!=='movement'||r.deleted)continue;
@@ -87,7 +87,7 @@
   if(unknownVehicle.length)notes.push(`${unknownVehicle.length} movimiento(s) sin vehículo identificado no se incluyen.`);
   if(showDischarges&&all.some(r=>r.kind==='movement'&&!r.deleted&&madridDay(r.payload?.time)===o.date&&vehicles[r.payload?.vehicle||r.vehicle]&&r.payload?.type==='DESCARGA'))notes.push('Corregida: valor vigente tras la corrección. Anulada: pendiente de conciliar; sus litros cuentan hasta el ajuste de '+ops()+'.');
   if(showLoads&&showDischarges)notes.push('La diferencia es cargas menos descargas del día; no equivale a existencias finales.');
-  const title=o.scope==='almacen'?'Informe de cargas — Operario':o.scope==='reparto'?'Informe de descargas — Operario':only==='cargas'?'Informe de cargas — '+ops():only==='descargas'?'Informe de descargas — '+ops():'Informe general — '+ops();
+  const title=o.scope==='almacen'?'Informe de cargas — Operario':o.scope==='reparto'?(o.canLoad===true?'Informe de cargas y descargas — Operario':'Informe de descargas — Operario'):only==='cargas'?'Informe de cargas — '+ops():only==='descargas'?'Informe de descargas — '+ops():'Informe general — '+ops();
   return {title,date:o.date,scope:o.scope,operator:o.operator?author({owner_id:o.operator}):'',vehicleFilter:o.vehicle?VEHICLE_NAMES[o.vehicle]:'',vehicleId:VEHICLE_NAMES[o.vehicle]?o.vehicle:'',
    vehicles:VEHICLES.filter(v=>!o.vehicle||v===o.vehicle).map(v=>vehicles[v]),totals,provisional:reasons.length>0,reasons,notes,
    only,showLoads,showDischarges,empty:(showLoads?totals.loadCount:0)+(showDischarges?totals.dischargeCount:0)===0,
