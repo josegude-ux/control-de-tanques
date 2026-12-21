@@ -52,7 +52,7 @@ function mockFor(user){
  const root=path.join(__dirname,'..');
  const server=http.createServer((req,res)=>{
   const u=decodeURIComponent((req.url||'/').split('?')[0]);const file=path.join(root,u==='/'?'/index.html':u);
-  try{res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'application/octet-stream');res.setHeader('Cache-Control','no-store');res.end(fs.readFileSync(file));}
+  try{res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'application/octet-stream');res.setHeader('Cache-Control','no-store');res.end(fs.readFileSync(file));}
   catch{res.statusCode=404;res.end();}
  });
  await new Promise(r=>server.listen(8773,'127.0.0.1',r));
@@ -92,6 +92,11 @@ rows.set('opening:global',{key:'opening:global',kind:'opening',vehicle:null,payl
  await g.page.locator('#dictText').fill('Castrogán 481,62 del tanque 3, La Plaza 48162 del tanque 1, Carambullo 220 del tanque 2, furgoneta La Plaza 245. Carga camión 400 al tanque 3');
  if(process.env.SHOT)await g.page.screenshot({path:process.env.SHOT+'1.png',fullPage:true});
  await g.page.locator('[data-dict=review]').click();
+ // El logo vuelve al inicio desde cualquier pantalla sin perder la revisión.
+ await g.page.locator('.logo-home').click();await g.page.waitForFunction(()=>state.page==='inicio');
+ if(process.env.SHOT)await g.page.screenshot({path:process.env.SHOT+'h.png'});
+ for(const p of ['carga','historial','clientes','admin']){await g.page.evaluate(x=>navigate(x),p);await g.page.locator('.logo-home').click();await g.page.waitForFunction(()=>state.page==='inicio');}
+ await g.page.locator('#screen [data-page=dictar]').click();await g.page.locator('#dictReview').waitFor();
  assert.equal(await g.page.locator('.dict-item').count(),5);
  assert.equal(await g.page.locator('.dict-item.is-error').count(),1);assert.equal(await g.page.locator('.dict-item.is-doubt').count(),1);
  if(process.env.SHOT)await g.page.screenshot({path:process.env.SHOT+'2.png',fullPage:true});
