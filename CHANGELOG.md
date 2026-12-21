@@ -3,6 +3,18 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.15 — 21/12/2026 · línea 300 TANQUES
+
+Petición de Jose (21/12): introducir cargas y descargas hablando.
+
+### Dictar operaciones
+- Nueva pantalla desde Inicio, Carga y Descarga. Se dicta con el micrófono del teclado del móvil (la aplicación no usa micrófono propio ni servicios externos).
+- Separa las operaciones, busca el cliente en el catálogo y muestra todo para revisarlo. Nada se guarda sin pulsar «Guardar todo»; se guardan todas o ninguna.
+- Lo que falta o no cuadra impide guardar; los nombres dudosos, decimales perdidos y posibles duplicadas hay que confirmarlos.
+- Si Operaciones corrige un cliente, el nombre oído se guarda en su ficha (`dictado`) y vale para todos los móviles.
+- Solo para operaciones de hoy. Sin cambios en la base de datos.
+- `TankCloud.commit`: guardado atómico de varias operaciones sobre el estado ya sincronizado.
+
 ## 0.10.14 — 21/12/2026 · línea 300 TANQUES
 
 Petición de Jose (21/12): informe con los consumos de cada cliente.

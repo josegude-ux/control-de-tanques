@@ -78,20 +78,27 @@ const TankCloud=(()=>{
  function tx(values){return new Promise((resolve,reject)=>{const t=db.transaction('state','readwrite');for(const [k,v] of values)t.objectStore('state').put(C.copy(v),k);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Guardado interrumpido'));});}
  async function save(s){
   if(!connected())return dbPut(profileKeys[s.role],s);
-  return exclusive(async()=>{
-   if(!editingTab)throw Error('Esta pestaña es de solo lectura');
-   if(!permitted(s.role))throw Error('Perfil no autorizado');
-   if(s.role==='gerencia'&&(s.stockAdjustmentHistory||[]).length&&!canAdjustStock())throw Error('Solo Gerencia puede ajustar existencias');
-   // Dos fases: no dar una edición por capturada hasta terminar la transacción IDB.
-   // Si falla el guardado, meta.last anterior permite volver a capturar el cambio.
-   const staged=C.copy(meta);
-   C.capture(staged,s,account,{forbidSyncedDelete:true});
-   applyBalances(s,staged);
-   await tx([[profileKeys[s.role],s],[key(),staged]]);
-   meta=staged;
-   consecutiveFailures=0;
-   schedule();
-  });
+  return exclusive(()=>store(s));
+ }
+ async function store(s){
+  if(!editingTab)throw Error('Esta pestaña es de solo lectura');
+  if(!permitted(s.role))throw Error('Perfil no autorizado');
+  if(s.role==='gerencia'&&(s.stockAdjustmentHistory||[]).length&&!canAdjustStock())throw Error('Solo Gerencia puede ajustar existencias');
+  // Dos fases: no dar una edición por capturada hasta terminar la transacción IDB.
+  // Si falla el guardado, meta.last anterior permite volver a capturar el cambio.
+  const staged=C.copy(meta);
+  C.capture(staged,s,account,{forbidSyncedDelete:true});
+  applyBalances(s,staged);
+  await tx([[profileKeys[s.role],s],[key(),staged]]);
+  meta=staged;
+  consecutiveFailures=0;
+  schedule();
+ }
+ /** Varias operaciones de una vez, todas o ninguna: «change» recibe una copia del estado ya
+     sincronizado; si lanza un error o falla el guardado, no queda nada a medias. */
+ async function commit(change){
+  if(!connected())throw Error('Conecta tu cuenta para guardar');
+  return exclusive(async()=>{const next=C.copy(state);change(next);await store(next);state=next;});
  }
  function applyBalances(s,source=meta){const r=C.balances(visibleMeta(source));s.cloudStockReady=r.ready;s.cloudStockProblems=r.problems;
   if(r.balances){s.tanks={camion:r.balances.camion,furgoneta:r.balances.furgoneta};s.cisterna=r.balances.cisterna??0;}
@@ -337,5 +344,5 @@ const TankCloud=(()=>{
   if(!connected()||member?.role!=='gerencia'||members.length)return;
   const {data,error}=await client.from('tanques_members').select('*').order('nombre');if(!error&&data)members=data;
  }
- return {init,save,switchRole,panel,decorate,connected,permitted,canAdjustStock,canOperate,status,sync,member:()=>member,meta:()=>meta,count,assertStagingIsolation,isStaging:()=>IS_STAGING,reportSource,loadMembers};
+ return {init,save,commit,switchRole,panel,decorate,connected,permitted,canAdjustStock,canOperate,status,sync,member:()=>member,meta:()=>meta,count,assertStagingIsolation,isStaging:()=>IS_STAGING,reportSource,loadMembers};
 })();
