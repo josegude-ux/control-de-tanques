@@ -60,13 +60,14 @@
  /** Dibuja el informe de TankReport.buildDailyReport y devuelve los bytes del PDF. */
  function renderReport(rep,R){
   const doc=Doc();let y=0;const bottom=H-M-24;
+  const dateLabel=rep.dateText||rep.date.split('-').reverse().join('/');
   const header=()=>{
    doc.page();y=M;
    doc.rect(0,0,W,6,0.2);
    doc.text(M,y+14,'VISURA PREPARA · TANQUES',9,true,[0.71,0.11,0.2]);
    doc.text(M,y+34,rep.title,16,true);
-   const dateText=rep.date.split('-').reverse().join('/');
-   doc.right(W-M,y+14,'Fecha del informe: '+dateText,9,true);
+   const dateText=dateLabel;
+   doc.right(W-M,y+14,(rep.dateText?'Periodo: ':'Fecha del informe: ')+dateText,9,true);
    doc.right(W-M,y+28,'Generado: '+R.madridStamp(rep.generatedAt)+' (Europe/Madrid)',8);
    const scope=[rep.operator?'Operario: '+rep.operator:'',rep.vehicleFilter?'Vehículo: '+rep.vehicleFilter:''].filter(Boolean).join(' · ');
    if(scope)doc.right(W-M,y+40,scope,8);
@@ -96,6 +97,17 @@
    y+=8;
   };
   header();
+  if(rep.kind==='consumo'){
+   table('Litros por cliente',
+    [{key:'client',label:'Cliente',w:205},{key:'town',label:'Población',w:130},{key:'count',label:'Entregas',w:50,align:'right'},{key:'last',label:'Última',w:66,align:'right'},{key:'liters',label:'Litros',w:68,align:'right'}],
+    rep.clients.map(c=>({client:c.client,town:c.town||'—',count:String(c.count),last:R.spanishDay(c.last),liters:L(c.liters)})),
+    ['Total · '+rep.clients.length+' cliente(s) · '+rep.totals.count+' entrega(s)',L(rep.totals.liters)]);
+   if(!rep.empty)table('Detalle de entregas',
+    [{key:'client',label:'Cliente',w:245},{key:'day',label:'Fecha',w:90},{key:'vehicle',label:'Vehículo',w:100},{key:'liters',label:'Litros',w:84,align:'right'}],
+    rep.clients.flatMap(c=>c.deliveries.map(d=>({client:c.client,day:R.spanishDay(d.day),vehicle:d.vehicle,liters:L(d.liters)}))));
+   need(14);doc.text(M,y+9,'Incluye solo descargas finalizadas y registradas en la aplicación. No incluye las anuladas.',7.5,false,[0.35,0.35,0.35]);
+   return finish();
+  }
   if(rep.empty){doc.text(M,y+12,'Sin movimientos registrados para esta fecha y este ámbito.',10);y+=26;}
   for(const v of rep.vehicles){
    need(60);
@@ -123,8 +135,9 @@
   need(14*(rep.notes.length+1));
   for(const n of [...rep.notes,'* Operación guardada en el dispositivo y aún no sincronizada.'])
    {doc.text(M,y+9,fit(n,W-2*M,7.5),7.5,false,[0.35,0.35,0.35]);y+=12;}
-  return doc.build((d,i,n,ops)=>{ops.push({t:'text',x:M,y:H-M+10,s:'VISURA PREPARA · TANQUES · '+rep.title+' · '+rep.date.split('-').reverse().join('/'),size:7,bold:false,color:[0.4,0.4,0.4]});
-   const s='Página '+i+' de '+n;ops.push({t:'text',x:W-M-width(s,7),y:H-M+10,s,size:7,bold:false,color:[0.4,0.4,0.4]});});
+  return finish();
+  function finish(){return doc.build((d,i,n,ops)=>{ops.push({t:'text',x:M,y:H-M+10,s:'VISURA PREPARA · TANQUES · '+rep.title+' · '+dateLabel,size:7,bold:false,color:[0.4,0.4,0.4]});
+   const s='Página '+i+' de '+n;ops.push({t:'text',x:W-M-width(s,7),y:H-M+10,s,size:7,bold:false,color:[0.4,0.4,0.4]});});}
  }
  const api={renderReport};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankReportPDF=api;

@@ -3,6 +3,16 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.14 — 21/12/2026 · línea 300 TANQUES
+
+Petición de Jose (21/12): informe con los consumos de cada cliente.
+
+### Consumo por cliente
+- Nueva vista en **Informes**, solo para Operaciones: litros, número de entregas y última entrega de cada cliente entre dos fechas, de mayor a menor, con el detalle de sus entregas.
+- PDF con la tabla por cliente y el detalle.
+- Solo cuenta descargas finalizadas y registradas en la aplicación; no incluye las anuladas.
+- El informe diario y los de los operarios no cambian. Sin cambios en la base de datos.
+
 ## 0.10.13 — 21/12/2026 · línea 300 TANQUES
 
 Petición de Jose (21/12): control de descargas duplicadas, con tolerancia en los litros (224,90 y 225 son la misma).
