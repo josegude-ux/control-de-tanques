@@ -32,9 +32,9 @@ async function mock(route){
  await a.p.waitForFunction(()=>state.loads.length===1&&Object.values(TankCloud.meta().rows).some(r=>r.payload?.type==='CARGA')&&Object.keys(TankCloud.meta().pending).length===0);
  console.log('load OK');const d=await device();await role(d.p,'reparto');assert.equal(await d.p.evaluate(()=>state.tanks.camion[0]),100);
  await d.p.locator('[data-act=go-visita]').click();await d.p.locator('#extraClient').fill('Bar de prueba');await d.p.locator('#extraVisitForm button').click();
- await d.p.locator('#destTank').selectOption('1');await d.p.locator('#reading').fill('50');await d.p.locator('#dischargeForm button[type=submit]').click();
+ await d.p.locator('#reading').fill('50');await d.p.locator('#dischargeForm button[type=submit]').click();
  await d.p.waitForFunction(()=>state.openVisit?.discharges.length===1&&Object.keys(TankCloud.meta().pending).length===0);
- console.log('discharge OK');await d.c.setOffline(true);await d.p.locator('#destTank').selectOption('2');await d.p.locator('#reading').fill('75');await d.p.locator('#dischargeForm button[type=submit]').click();await d.p.waitForFunction(()=>Object.keys(TankCloud.meta().pending).length>0);
+ console.log('discharge OK');await d.c.setOffline(true);await d.p.locator('#reading').fill('75');await d.p.locator('#dischargeForm button[type=submit]').click();await d.p.waitForFunction(()=>Object.keys(TankCloud.meta().pending).length>0);
  assert.equal(await d.p.evaluate(()=>state.tanks.camion[0]),25);
  await d.p.evaluate(()=>navigator.serviceWorker.ready);console.log('offline save OK');await d.p.reload();await d.p.waitForFunction(()=>TankCloud.connected());assert.equal(await d.p.evaluate(()=>state.openVisit.discharges.length),2);
  await d.c.setOffline(false);await d.p.waitForFunction(()=>Object.keys(TankCloud.meta().pending).length===0);

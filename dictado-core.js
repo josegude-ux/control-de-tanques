@@ -185,17 +185,11 @@
    const m=it.kind==='DESCARGA'?matchCustomer(it.heard,customers):null;
    return {id:newId(),kind:it.kind,vehicle:it.vehicle,heard:it.heard,customerId:m?.id||null,suggested:m?.id||null,nameSure:!m||m.sure,options:m?.options||[],learnable:!!m?.learnable,
     litersText:it.liters===null||it.liters<=0?'':String(it.liters).replace('.',','),rawLiters:it.rawLiters,litersSure:!it.notes.includes('decimal'),kindSure:!it.notes.includes('kind'),
-    tank:it.tank??(it.vehicle==='furgoneta'?1:null),dest:it.dest===null?'1':String(it.dest),destSaid:it.dest!==null,total:it.total||null,confirmed:''};
+    tank:it.tank??(it.vehicle==='furgoneta'?1:null),destSaid:it.dest!==null,total:it.total||null,confirmed:''};
   });
  }
- /** Depósitos de la ficha: primero los de 250 L y después los de 500 L (misma numeración que Descarga). */
- function customerTanks(c){
-  const a=Number(c?.tanques250),b=Number(c?.tanques500);
-  if(!c||c.tanques250==null||c.tanques500==null||![a,b].every(n=>Number.isInteger(n)&&n>=0&&n<=30)||a+b<1)return null;
-  return Array.from({length:a+b},(_,i)=>{const capacity=i<a?250:500;return {id:String(i+1),capacity,label:`Depósito ${i+1} · ${capacity} L`};});
- }
  /** Lo que se confirma al pulsar «Es correcto»: si cambia cualquier dato, hay que volver a confirmarlo. */
- const fingerprint=it=>JSON.stringify([it.kind,it.vehicle,it.customerId,it.litersText,it.tank,it.dest]);
+ const fingerprint=it=>JSON.stringify([it.kind,it.vehicle,it.customerId,it.litersText,it.tank]);
  /**
   * ctx: {customers,tanks,cisterna|null,visits,loads,canLoad,canDischarge,now}
   * Devuelve por operación errors (impiden guardar), doubts (hay que confirmar) y notes (informativas).
@@ -219,10 +213,7 @@
     if(!c)r.errors.push(it.heard?`No reconozco «${it.heard}». Elige el cliente.`:'Falta el cliente.');
     else{
      if(!it.nameSure&&it.customerId===it.suggested)r.doubts.push(`He oído «${it.heard}». ¿Es ${c.nombre}?`);
-     const tanks=customerTanks(c);
-     if(!tanks)r.errors.push('La ficha del cliente no tiene depósitos indicados.');
-     else if(!tanks.some(t=>t.id===it.dest))r.errors.push(`${c.nombre} no tiene depósito ${it.dest}.`);
-     else if(!it.destSaid&&tanks.length>1)r.notes.push('No has dicho el depósito del cliente: se pone el 1.');
+     if(it.destSaid)r.notes.push('El depósito del cliente ya no se apunta: solo cuentan los litros.');
     }
    }
   }
@@ -301,11 +292,11 @@
      const started=stamp();
      v={id:opts.newId(),client:c.nombre,vehicle:it.vehicle,started,reading:0,segment:0,resets:[],corrections:[],lastSource:index,discharges:[],
       planEntryId:entry?.id||null,plannedLiters:entry?.liters||0,plannedDate:entry?.date||null,unplannedReason:entry?null:'otro',
-      customerId:c.id,customerTown:c.poblacion||'',customerTanks:customerTanks(c),customerCatalogConfirmedAt:opts.at,dictated:true};
+      customerId:c.id,customerTown:c.poblacion||'',customerCatalogConfirmedAt:opts.at,dictated:true};
      visits.set(key,v);
     }
     v.reading=round(v.reading+liters);v.lastSource=index;
-    v.discharges.push({id:opts.newId(),source:index,dest:it.dest,reading:v.reading,liters,segment:0,at:stamp()});
+    v.discharges.push({id:opts.newId(),source:index,reading:v.reading,liters,segment:0,at:stamp()});
     if(opts.learn&&it.learnable&&it.heard&&(!it.nameSure||it.customerId!==it.suggested))learn(s.customers,c,it.heard);
    }
    s.tanks[it.vehicle][index]=round(s.tanks[it.vehicle][index]+(it.kind==='CARGA'?liters:-liters));
@@ -322,6 +313,6 @@
   for(const c of customers)if(c.id!==customer.id&&c.dictado?.includes(key))c.dictado=c.dictado.filter(x=>x!==key);
   if(!customer.dictado?.includes(key))customer.dictado=[...(customer.dictado||[]),key].slice(-20);
  }
- const api={parseNumber,segment,mentionsPast,matchCustomer,customerTanks,buildDraft,check,apply,fingerprint,aliasKey};
+ const api={parseNumber,segment,mentionsPast,matchCustomer,buildDraft,check,apply,fingerprint,aliasKey};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankDictation=api;
 })(typeof self!=='undefined'?self:this);

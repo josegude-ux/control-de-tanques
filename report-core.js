@@ -59,12 +59,11 @@
      author:author(r),ownerId:r.owner_id||null,ref:shortRef(p.id),pending:!!r.pending,cisternPending:!!p.cisternPending});
    }else{
     const visitRow=visits.get(p.visitId),visit=visitRow?.payload||null;
-    const d=visit?.discharges?.find(x=>x.id===p.id)||null;
     const corrected=!!visit?.corrections?.some(c=>c.dischargeId===p.id||c.id===p.id);
     const cancelled=!!(p.cancelled||visit?.cancelledAt);
     const status=cancelled?'Anulada':corrected?'Corregida':'';
     vehicles[vehicle].discharges.push({id:p.id,time:p.time,hour:madridTime(p.time),client:visit?.client||'Cliente no disponible',
-     sourceTank:p.tank,destTank:d?.dest??'—',litres:round(p.litres),visitRef:shortRef(p.visitId),ref:shortRef(p.id),
+     sourceTank:p.tank,litres:round(p.litres),visitRef:shortRef(p.visitId),ref:shortRef(p.id),
      author:author(r),ownerId:r.owner_id||null,status,cancelled,pending:!!r.pending});
    }
   }

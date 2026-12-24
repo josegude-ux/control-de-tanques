@@ -55,13 +55,13 @@ const CDTImport=(()=>{
    else if(!['camion','furgoneta'].includes(vehicle)||!Number.isInteger(tank)||tank<1||tank>(vehicle==='camion'?3:1))reason='Vehículo o tanque de origen inválido';
    else if(!Number.isFinite(litres)||litres<=0||litres>1000||!Number.isFinite(loss)||loss<0||loss>1000)reason='Cantidad fuera de rango';
    else if(!Number.isFinite(Date.parse(time)))reason='Fecha de operación inválida';
-   else if(role==='reparto'&&(!client||!['1','2','3'].includes(dest)||loss!==0))reason='Destino o merma inválidos';
+   else if(role==='reparto'&&(!client||(dest&&!['1','2','3'].includes(dest))||loss!==0))reason='Destino o merma inválidos';
    else if(role==='almacen'&&(client||dest))reason='Carga con destino de cliente';
    if(!reason){
     const found=details.find(x=>x[0]===mid);
     if(!found||detailIds.has(mid))reason='Movimiento sin detalle único';
     else if(role==='almacen'&&!(found[1]===vehicle&&Number(found[2])===tank&&equal(found[3],litres)&&equal(found[4],loss)&&found[5]===time))reason='Detalle de carga inconsistente';
-    else if(role==='reparto'&&!(visitIds.has(found[1])&&found[2]===vehicle&&found[3]===client&&Number(found[4])===tank&&String(found[5])===dest&&equal(found[8],litres)&&found[9]===time))reason='Detalle de descarga inconsistente';
+    else if(role==='reparto'&&!(visitIds.has(found[1])&&found[2]===vehicle&&found[3]===client&&Number(found[4])===tank&&String(found[5]??'')===String(dest??'')&&equal(found[8],litres)&&found[9]===time))reason='Detalle de descarga inconsistente';
     detailIds.add(mid);
    }
    seen.add(mid);

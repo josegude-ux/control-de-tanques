@@ -40,7 +40,7 @@ const TankDictationPage=(()=>{
    r.rows.map((x,i)=>itemCard(x,i)).join('');
  }
  function itemCard(x,i){
-  const {it}=x,unload=it.kind==='DESCARGA',c=(state.customers||[]).find(c=>c.id===it.customerId),dests=D.customerTanks(c)||[];
+  const {it}=x,unload=it.kind==='DESCARGA',c=(state.customers||[]).find(c=>c.id===it.customerId);
   const sorted=(state.customers||[]).slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')),likely=it.options.map(id=>sorted.find(c=>c.id===id)).filter(Boolean);
   const label=c=>`${c.nombre} · ${c.poblacion||''}`,open=!x.ready&&x.doubts.length&&!x.errors.length;
   const tanks=['camion','furgoneta'].flatMap(v=>state.tanks[v].map((_,t)=>[v+'|'+(t+1),`${name(v)} · Tanque ${t+1}`]));
@@ -48,7 +48,7 @@ const TankDictationPage=(()=>{
   const head=`<div class="row"><h3>${i+1}. ${unload?'Descarga':'Carga'}</h3><button type="button" class="btn small secondary" data-dict="remove" data-id="${esc(it.id)}" aria-label="Quitar la operación ${i+1}">Quitar</button></div>`;
   // Lo que está claro se resume; solo se despliega lo que hay que revisar.
   if(x.ready&&!it.open)return `<div class="card dict-item">${head}${unload?`<p class="dict-client">${esc(c.nombre)}</p>${D.aliasKey(it.heard)===D.aliasKey(c.nombre)?'':`<p class="dict-heard">He oído: «${esc(it.heard||'—')}»</p>`}`:''}
-   <p class="dict-liters">${fmt(x.liters)} L</p><p class="compact">${unload?`Del ${it.vehicle==='furgoneta'?'tanque de la furgoneta':'tanque '+it.tank+' del camión'} al depósito ${esc(it.dest)} del cliente`:`${name(it.vehicle)}, tanque ${it.tank}`}</p>${x.notes.map(t=>`<p class="dict-msg note">${esc(t)}</p>`).join('')}
+   <p class="dict-liters">${fmt(x.liters)} L</p><p class="compact">${unload?sourceText(it.vehicle,it.tank-1):`${name(it.vehicle)}, tanque ${it.tank}`}</p>${x.notes.map(t=>`<p class="dict-msg note">${esc(t)}</p>`).join('')}
    <button type="button" class="btn small secondary" data-dict="edit" data-id="${esc(it.id)}">Cambiar</button></div>`;
   return `<div class="card dict-item ${x.errors.length?'is-error':open?'is-doubt':''}">
    ${head}
@@ -56,8 +56,7 @@ const TankDictationPage=(()=>{
    <div class="dict-grid">
    <label class="field dict-wide">Operación<select ${attrs('kind')}>${option('DESCARGA','Descarga en cliente',unload)}${option('CARGA','Carga del vehículo',!unload)}</select></label>
    ${unload?`<label class="field dict-wide">Cliente<select ${attrs('customer')}><option value="">Elegir cliente…</option>${likely.length?`<optgroup label="Más parecidos">${likely.map(c=>option(c.id,label(c),c.id===it.customerId)).join('')}</optgroup>`:''}<optgroup label="Todos">${sorted.filter(c=>!likely.includes(c)).map(c=>option(c.id,label(c),c.id===it.customerId)).join('')}</optgroup></select></label>`:''}
-   <label class="field ${unload?'':'dict-wide'}">Litros<input type="text" inputmode="decimal" autocomplete="off" value="${esc(it.litersText)}" ${attrs('liters')}></label>
-   ${unload?`<label class="field">Depósito cliente<select ${attrs('dest')}>${dests.some(t=>t.id===it.dest)?'':option(it.dest,'Elegir…',true)}${dests.map(t=>option(t.id,t.label,t.id===it.dest)).join('')}</select></label>`:''}
+   <label class="field dict-wide">Litros<input type="text" inputmode="decimal" autocomplete="off" value="${esc(it.litersText)}" ${attrs('liters')}></label>
    <label class="field dict-wide">${unload?'Sale de':'Entra en'}<select ${attrs('tank')}>${tanks.some(([v])=>v===it.vehicle+'|'+it.tank)?'':option('','Elegir tanque…',true)}${tanks.map(([v,l])=>option(v,l,v===it.vehicle+'|'+it.tank)).join('')}</select></label></div>
    ${x.errors.map(t=>`<p class="dict-msg error">${esc(t)}</p>`).join('')}${open?x.doubts.map(t=>`<p class="dict-msg doubt">${esc(t)}</p>`).join(''):''}${x.notes.map(t=>`<p class="dict-msg note">${esc(t)}</p>`).join('')}
    ${open?`<button type="button" class="btn secondary" data-dict="confirm" data-id="${esc(it.id)}">Es correcto</button>`:''}</div>`;
@@ -70,10 +69,9 @@ const TankDictationPage=(()=>{
   if(field==='customer'){
    // Las otras partes de la misma entrega («…y 25 del tanque 2») cambian a la vez.
    const before=it.customerId;
-   for(const x of items)if(x===it||(it.heard&&x.kind==='DESCARGA'&&x.heard===it.heard&&x.customerId===before)){x.customerId=value||null;if(!x.destSaid)x.dest='1';}
+   for(const x of items)if(x===it||(it.heard&&x.kind==='DESCARGA'&&x.heard===it.heard&&x.customerId===before))x.customerId=value||null;
   }
   if(field==='liters'){it.litersText=value.trim();it.litersSure=true;}
-  if(field==='dest'){it.dest=value;it.destSaid=true;}
   if(field==='tank'){const [v,t]=value.split('|');if(v){it.vehicle=v;it.tank=Number(t);}}
   refresh();
  }

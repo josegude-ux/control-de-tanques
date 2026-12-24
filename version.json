@@ -1,1 +1,1 @@
-{"version":"0.10.17","notes":"Informe de cargas: cada carga lleva el acumulado de litros sacados de la cisterna desde la última nodriza."}
+{"version":"0.10.18","notes":"En las descargas ya no se pide el tanque del cliente: solo de qué tanque del camión salen los litros."}

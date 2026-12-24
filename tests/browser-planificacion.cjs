@@ -110,8 +110,9 @@ function mockFor(user){
    await d.page.locator('[data-act=start-planned-visit]').click();
    await d.page.waitForFunction(()=>state.openVisit);
    const v=await d.page.evaluate(()=>state.openVisit);
-   assert.equal(v.customerId,cid);assert.equal(v.plannedLiters,450);assert.equal(v.customerTanks.length,3);
-   await d.page.locator('#destTank').selectOption('1');
+   assert.equal(v.customerId,cid);assert.equal(v.plannedLiters,450);assert.equal(v.customerTanks,undefined);
+   assert.equal(await d.page.locator('#destTank').count(),0,'no se pide el tanque del cliente');
+   assert.equal(await d.page.locator('select#sourceTank option').count(),3,'sí el tanque del camión');
    await d.page.locator('#reading').fill('440');
    await d.page.locator('#dischargeForm button[type=submit]').click();
    await d.page.locator('[data-act=finish-visit]').click();

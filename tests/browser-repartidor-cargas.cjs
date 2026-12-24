@@ -95,7 +95,6 @@ function mockFor(user){
  await n.page.evaluate(()=>navigate('visita'));
  await n.page.locator('#extraClient').fill('Bar Prueba');
  await n.page.locator('#extraVisitForm button').click();
- await n.page.locator('#destTank').selectOption('1');
  await n.page.locator('#reading').fill('490');
  await n.page.locator('#dischargeForm button[type=submit]').click();
  await n.page.locator('[data-act=finish-visit]').click();
@@ -110,7 +109,6 @@ function mockFor(user){
  assert.match(await n.page.evaluate(()=>asked.at(-1)),/ya tiene descarga hoy[\s\S]*490/);
  assert.equal(await n.page.evaluate(()=>state.openVisit),null);
  await n.page.evaluate(()=>{answer=true;});await begin();
- await n.page.locator('#destTank').selectOption('1');
  await n.page.evaluate(()=>{answer=false;});
  await n.page.locator('#reading').fill('200');await n.page.locator('#dischargeForm button[type=submit]').click();
  assert.doesNotMatch(await n.page.evaluate(()=>asked.at(-1)),/DUPLICADA/);
