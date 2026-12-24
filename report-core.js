@@ -80,6 +80,9 @@
    for(const k of Object.keys(totals))totals[k]=round(totals[k]+x.totals[k]);
   }
   totals.difference=round(totals.loads-totals.discharges);
+  // Acumulado de litros sacados de la cisterna desde la última nodriza (todas las cargas, sin filtros).
+  const cistern=cisternRunning(all,o.date);
+  for(const v of VEHICLES)for(const l of vehicles[v].loads)l.cumulative=cistern.byId.get(l.id)??null;
   const reasons=[...o.provisionalReasons];
   if(pendingInScope)reasons.push(`${pendingInScope} operación(es) de este informe aún no están sincronizadas.`);
   const notes=[];
@@ -90,8 +93,27 @@
   const title=o.scope==='almacen'?'Informe de cargas — Operario':o.scope==='reparto'?(o.canLoad===true?'Informe de cargas y descargas — Operario':'Informe de descargas — Operario'):only==='cargas'?'Informe de cargas — '+ops():only==='descargas'?'Informe de descargas — '+ops():'Informe general — '+ops();
   return {title,date:o.date,scope:o.scope,operator:o.operator?author({owner_id:o.operator}):'',vehicleFilter:o.vehicle?VEHICLE_NAMES[o.vehicle]:'',vehicleId:VEHICLE_NAMES[o.vehicle]?o.vehicle:'',
    vehicles:VEHICLES.filter(v=>!o.vehicle||v===o.vehicle).map(v=>vehicles[v]),totals,provisional:reasons.length>0,reasons,notes,
-   only,showLoads,showDischarges,empty:(showLoads?totals.loadCount:0)+(showDischarges?totals.dischargeCount:0)===0,
+   only,showLoads,showDischarges,cistern:{since:cistern.since,litres:cistern.litres,count:cistern.count},empty:(showLoads?totals.loadCount:0)+(showDischarges?totals.dischargeCount:0)===0,
    generatedAt:o.generatedAt||new Date().toISOString(),cutoff:o.cutoff||null};
+ }
+ /** Subida de la cisterna que se considera nodriza nueva (las correcciones pequeñas no reinician el acumulado). */
+ const NODRIZA_MIN_RISE=5000;
+ const isNodriza=a=>a?.nodriza===true||(Number.isFinite(Number(a?.next?.cisterna))&&Number.isFinite(Number(a?.previous?.cisterna))
+  &&Number(a.next.cisterna)-Number(a.previous.cisterna)>=NODRIZA_MIN_RISE);
+ /**
+  * Suma hacia delante de las cargas (camión y furgoneta) desde cada nodriza nueva.
+  * byId: litros acumulados tras cada carga; since/litres/count: situación al final del día del informe.
+  */
+ function cisternRunning(all,date){
+  const starts=all.filter(r=>r.kind==='adjustment'&&!r.deleted&&r.payload?.at&&isNodriza(r.payload)).map(r=>r.payload.at).sort();
+  const loads=all.filter(r=>r.kind==='movement'&&!r.deleted&&r.payload?.type==='CARGA'&&r.payload?.time&&VEHICLE_NAMES[r.payload.vehicle||r.vehicle])
+   .map(r=>r.payload).sort((a,b)=>String(a.time).localeCompare(String(b.time))||String(a.id).localeCompare(String(b.id)));
+  const startOf=t=>{let s=null;for(const x of starts){if(x<=t)s=x;else break;}return s;};
+  const byId=new Map();let cur,acc=0;
+  for(const p of loads){const s=startOf(p.time);if(s!==cur){cur=s;acc=0;}acc=round(acc+(Number(p.litres)||0));byId.set(p.id,acc);}
+  const endStart=starts.filter(x=>madridDay(x)<=date).at(-1)||null;
+  const inDay=loads.filter(p=>madridDay(p.time)<=date&&(!endStart||p.time>=endStart));
+  return {byId,since:endStart,litres:round(inDay.reduce((a,p)=>a+(Number(p.litres)||0),0)),count:inDay.length};
  }
  /** Con filtro de vehículo, el archivo se distingue del informe general del mismo día. */
  function fileName(date,vehicle='',only=''){const kind=only==='cargas'?'CARGAS':only==='descargas'?'DESCARGAS':'MOVIMIENTOS';return `VISURA_TANQUES_${kind}_${date}${VEHICLE_NAMES[vehicle]?'_'+String(vehicle).toUpperCase():''}.pdf`;}
@@ -136,6 +158,6 @@
    provisional:o.provisionalReasons.length>0,reasons:o.provisionalReasons,generatedAt:o.generatedAt||new Date().toISOString(),cutoff:o.cutoff||null};
  }
  const consumptionFileName=(from,to)=>`VISURA_TANQUES_CONSUMO_CLIENTES_${from}_${to}.pdf`;
- const api={buildConsumption,consumptionFileName,spanishDay,madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES,DUPLICATE_TOLERANCE,visitLiters,sameLiters,sameDayVisits,duplicatePairs};
+ const api={cisternRunning,isNodriza,buildConsumption,consumptionFileName,spanishDay,madridDay,madridTime,madridStamp,buildDailyReport,fileName,VEHICLE_NAMES,DUPLICATE_TOLERANCE,visitLiters,sameLiters,sameDayVisits,duplicatePairs};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TankReport=api;
 })(typeof self!=='undefined'?self:this);

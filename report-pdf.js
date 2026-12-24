@@ -57,6 +57,7 @@
 
  const L=n=>Number(n||0).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+' L';
 
+ const cisternLabel=(rep,R)=>'Sacado de la cisterna '+(rep.cistern.since?'desde la nodriza del '+R.madridStamp(rep.cistern.since).slice(0,10):'desde el primer registro')+' ('+rep.cistern.count+' cargas)';
  /** Dibuja el informe de TankReport.buildDailyReport y devuelve los bytes del PDF. */
  function renderReport(rep,R){
   const doc=Doc();let y=0;const bottom=H-M-24;
@@ -113,8 +114,8 @@
    need(60);
    doc.rect(M,y,W-2*M,20,0.2);doc.text(M+8,y+14,v.name.toUpperCase(),11,true,[1,1,1]);y+=28;
    if(rep.showLoads)table('Cargas (cisterna → '+v.name.toLowerCase()+')',
-    [{key:'hour',label:'Hora',w:42},{key:'tank',label:'Tanque',w:48},{key:'litres',label:'Litros',w:70,align:'right'},{key:'loss',label:'Merma',w:60,align:'right'},{key:'author',label:'Operario',w:150},{key:'ref',label:'Referencia',w:153}],
-    v.loads.map(l=>({hour:l.hour,tank:'T'+l.tank,litres:L(l.litres),loss:l.loss?L(l.loss):'—',author:l.author+(l.pending?' *':''),ref:l.ref})),
+    [{key:'hour',label:'Hora',w:42},{key:'tank',label:'Tanque',w:48},{key:'litres',label:'Litros',w:70,align:'right'},{key:'loss',label:'Merma',w:60,align:'right'},{key:'cumulative',label:'Acumulado',w:80,align:'right'},{key:'author',label:'Operario',w:115},{key:'ref',label:'Referencia',w:108}],
+    v.loads.map(l=>({hour:l.hour,tank:'T'+l.tank,litres:L(l.litres),loss:l.loss?L(l.loss):'—',cumulative:l.cumulative==null?'—':L(l.cumulative),author:l.author+(l.pending?' *':''),ref:l.ref})),
     ['Subtotal cargas · '+v.totals.loadCount+' mov. · merma '+L(v.totals.loss),L(v.totals.loads)]);
    if(rep.showDischarges)table('Descargas ('+v.name.toLowerCase()+' → cliente)',
     [{key:'hour',label:'Hora',w:38},{key:'client',label:'Cliente',w:133},{key:'tanks',label:'Origen → dest.',w:66},{key:'litres',label:'Litros',w:62,align:'right'},{key:'author',label:'Operario',w:92},{key:'ref',label:'Visita / ref.',w:68},{key:'status',label:'Estado',w:64}],
@@ -129,11 +130,13 @@
   }
   const t=rep.totals,g=[];
   if(rep.showLoads)g.push(['Cargas de todos los vehículos ('+t.loadCount+')',L(t.loads)],['Merma registrada (aparte)',L(t.loss)]);
+  if(rep.showLoads&&rep.cistern)g.push([cisternLabel(rep,R),L(rep.cistern.litres)]);
   if(rep.showDischarges)g.push(['Descargas de todos los vehículos ('+t.dischargeCount+')',L(t.discharges)]);
   if(rep.showLoads&&rep.showDischarges)g.push(['Diferencia conjunta cargas − descargas',L(t.difference)]);
   summaryLines('RESUMEN GENERAL DEL DÍA',g);
-  need(14*(rep.notes.length+1));
-  for(const n of [...rep.notes,'* Operación guardada en el dispositivo y aún no sincronizada.'])
+  const extra=rep.showLoads&&rep.cistern?['Acumulado: litros sacados de la cisterna (camión y furgoneta, todas las cargas) desde la última nodriza, incluida esa carga.']:[];
+  need(14*(rep.notes.length+extra.length+1));
+  for(const n of [...rep.notes,...extra,'* Operación guardada en el dispositivo y aún no sincronizada.'])
    {doc.text(M,y+9,fit(n,W-2*M,7.5),7.5,false,[0.35,0.35,0.35]);y+=12;}
   return finish();
   function finish(){return doc.build((d,i,n,ops)=>{ops.push({t:'text',x:M,y:H-M+10,s:'VISURA PREPARA · TANQUES · '+rep.title+' · '+dateLabel,size:7,bold:false,color:[0.4,0.4,0.4]});

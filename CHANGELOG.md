@@ -3,6 +3,20 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.17 — 24/12/2026 · línea 300 TANQUES
+
+Petición de Jose (24/12): en el informe de cargas, llevar la suma de lo cargado hasta ese momento, contando hacia delante desde la nodriza nueva.
+
+### Acumulado de cargas desde la nodriza
+- En las tablas de cargas del PDF hay una columna **Acumulado**: litros sacados de la cisterna (camión y furgoneta juntos) desde la última nodriza, incluida esa carga.
+- En el resumen general del PDF y en la pantalla de Informes: «Sacado de la cisterna desde la nodriza del dd/mm/aaaa (N cargas)».
+- Nodriza nueva = ajuste de existencias en el que la cisterna sube 5.000 L o más (o que lleve `nodriza: true`). Las correcciones pequeñas, como confirmar la cifra provisional de 25.000 L, no reinician la cuenta.
+- El acumulado cuenta siempre los dos vehículos, aunque el informe esté filtrado por vehículo u operario.
+- Solo lectura: no cambia movimientos, saldos ni base de datos.
+
+### Pruebas
+- `tests/report.test.js`: acumulado con la nodriza del 24/12 (960, 1.920, 2.900 L), corrección pequeña que no reinicia, filtro de vehículo y PDF.
+
 ## 0.10.16 — 21/12/2026 · línea 300 TANQUES
 
 - Petición de Jose (21/12): el logo de VISURA de la cabecera vuelve al inicio desde cualquier pantalla. Una descarga abierta o un dictado a medias se conservan.

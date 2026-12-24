@@ -187,3 +187,35 @@ test('Consumo por cliente: suma por ficha entre dos días, sin anuladas ni abier
  assert.equal(R.consumptionFileName(c.from,c.to),'VISURA_TANQUES_CONSUMO_CLIENTES_2026-12-01_2026-12-31.pdf');
  const none=R.buildConsumption(list,{from:'2026-12-31',to:'2026-12-01'});assert.equal(none.empty,true);assert.ok(P.renderReport(none,R).length>500);
 });
+
+test('Acumulado de cargas desde la nodriza nueva (24/12)',()=>{
+ const adj=(id,at,prev,next)=>({key:'adjustment:'+id,kind:'adjustment',owner_id:'ger',payload:{id,at,previous:{cisterna:prev},next:{cisterna:next}}});
+ const recs=[
+  adj('a0','2026-12-14T20:31:00Z',17630,25000),
+  mv('x1','CARGA','camion',960,'2026-12-21T19:45:40Z','alm'),
+  mv('x2','CARGA','furgoneta',980,'2026-12-21T19:45:42Z','alm'),
+  adj('a1','2026-12-22T17:40:47Z',19342.71,1000),          // bajada: no es nodriza
+  adj('a2','2026-12-24T16:23:27Z',1000,25000),             // nodriza nueva
+  mv('n1','CARGA','camion',960,'2026-12-24T16:23:28Z','ger'),
+  mv('n2','CARGA','camion',960,'2026-12-24T16:23:29Z','ger'),
+  mv('n3','CARGA','furgoneta',980,'2026-12-24T16:23:30Z','ger'),
+  adj('a3','2026-12-24T18:00:00Z',22100,22600),            // corrección pequeña: sigue la cuenta
+  mv('n4','CARGA','furgoneta',100,'2026-12-24T19:00:00Z','ger'),
+ ];
+ const r=R.buildDailyReport(recs,{...base,date:'2026-12-24',scope:'gerencia'});
+ const [cam,fur]=r.vehicles;
+ assert.deepEqual(cam.loads.map(l=>l.cumulative),[960,1920]);
+ assert.deepEqual(fur.loads.map(l=>l.cumulative),[2900,3000]);
+ assert.equal(r.cistern.litres,3000);assert.equal(r.cistern.count,4);assert.equal(r.cistern.since,'2026-12-24T16:23:27Z');
+ // Antes de la nodriza nueva, cuenta desde la anterior.
+ const d21=R.buildDailyReport(recs,{...base,date:'2026-12-21',scope:'gerencia'});
+ assert.deepEqual(d21.vehicles[0].loads.map(l=>l.cumulative),[960]);
+ assert.equal(d21.cistern.litres,1940);assert.equal(d21.cistern.since,'2026-12-14T20:31:00Z');
+ // Con filtro de vehículo, el acumulado sigue contando ambos vehículos.
+ const f=R.buildDailyReport(recs,{...base,date:'2026-12-24',scope:'gerencia',vehicle:'furgoneta'});
+ assert.deepEqual(f.vehicles[0].loads.map(l=>l.cumulative),[2900,3000]);
+ // Marca explícita de nodriza.
+ assert.equal(R.isNodriza({nodriza:true}),true);assert.equal(R.isNodriza({previous:{cisterna:22100},next:{cisterna:25000}}),false);
+ const pdf=Buffer.from(P.renderReport(r,R)).toString('latin1');
+ assert.ok(pdf.includes('Acumulado'));assert.ok(pdf.includes('2900 L'));assert.ok(pdf.includes('nodriza del 24/12/2026'));
+});

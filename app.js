@@ -2,7 +2,7 @@
 // Versión 0.9.6: existencias iniciales provisionales y conciliación pendiente (demo).
 // TankConfig (demo/staging) aísla IndexedDB respecto a producción.
 const STORE=(typeof window!=='undefined'&&window.TankConfig&&window.TankConfig.idbName)||'cdt_demo_v1';
-const APP_VERSION='0.10.16';
+const APP_VERSION='0.10.17';
 const litres=n=>{const v=Math.round(Number(n)*100)/100;return Number.isFinite(v)?v:NaN;};
 let formBusy=false;
 const UPDATE_CHECK_MS=6*60*60*1000;
@@ -900,7 +900,7 @@ function reportsPage(){
  ${duplicates.length?`<div class="notice" id="duplicateNotice"><b>Posibles descargas duplicadas</b>${duplicates.map(([a,b])=>`<p>${esc(a.client)}<br>${esc(visitSummary(a))}<br>${esc(visitSummary(b))}</p>`).join('')}<p class="hint">Mismo cliente y mismo día, con ${window.TankReport.DUPLICATE_TOLERANCE} L de diferencia como máximo. No se ha borrado nada: los litros siguen contando.</p></div>`:''}
  ${rep.provisional?`<div class="notice">PROVISIONAL · ${esc(rep.reasons.join(' '))}</div>`:''}
  ${rep.empty?'<div class="empty">Sin movimientos registrados para esta fecha.</div>':rows}
- ${rep.empty?'':card(`<h3>Total del día</h3>${rep.showLoads?`<div class="row"><span>Cargas</span><b>${L(rep.totals.loads)}</b></div>`:''}${rep.showDischarges?`<div class="row"><span>Descargas</span><b>${L(rep.totals.discharges)}</b></div>`:''}`)}
+ ${rep.empty?'':card(`<h3>Total del día</h3>${rep.showLoads?`<div class="row"><span>Cargas</span><b>${L(rep.totals.loads)}</b></div>`:''}${rep.showLoads&&rep.cistern?`<div class="row"><span>Sacado de la cisterna ${rep.cistern.since?'desde la nodriza del '+esc(window.TankReport.madridStamp(rep.cistern.since).slice(0,10)):'desde el primer registro'} (${rep.cistern.count} cargas)</span><b>${L(rep.cistern.litres)}</b></div>`:''}${rep.showDischarges?`<div class="row"><span>Descargas</span><b>${L(rep.totals.discharges)}</b></div>`:''}`)}
  ${card(`<button type="button" class="btn" data-act="report-pdf">${ger?'PDF completo (cargas y descargas)':'Generar PDF'}</button>${ger?`<div class="actions"><button type="button" class="btn secondary" data-act="report-pdf" data-only="cargas">PDF solo cargas</button><button type="button" class="btn secondary" data-act="report-pdf" data-only="descargas">PDF solo descargas</button></div>`:''}<p class="hint">En iPhone podrás compartirlo o guardarlo en Archivos.</p>`)}`;
 }
 async function downloadReport(only=''){
