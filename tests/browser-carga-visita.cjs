@@ -90,7 +90,6 @@ function mockFor(user){
  await rep.page.locator('[data-act=go-visita]').click();
  await rep.page.locator('#extraClient').fill('Bar Ficticio');
  await rep.page.locator('#extraVisitForm button').click();
- await rep.page.locator('#destTank').selectOption('1');
  await rep.page.locator('#reading').fill('30');
  await rep.page.locator('#dischargeForm button[type=submit]').click();
  await waitSynced(rep.page);

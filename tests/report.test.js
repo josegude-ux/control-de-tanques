@@ -25,7 +25,7 @@ test('Gerencia: subtotales por vehículo y total general',()=>{
  assert.equal(cam.totals.loads,400);assert.equal(cam.totals.discharges,120);assert.equal(cam.totals.difference,280);assert.equal(cam.totals.loss,10);
  assert.equal(fur.totals.loads,300);assert.equal(fur.totals.discharges,80);
  assert.equal(r.totals.loads,700);assert.equal(r.totals.discharges,200);assert.equal(r.totals.difference,500);
- assert.equal(cam.discharges[0].client,'Bar Uno');assert.equal(cam.discharges[0].destTank,'2');
+ assert.equal(cam.discharges[0].client,'Bar Uno');assert.equal(cam.discharges[0].sourceTank,1);assert.equal('destTank' in cam.discharges[0],false,'el tanque del cliente ya no sale');
  assert.equal(fur.loads[0].author,'José','la actividad de Gerencia como operario se incluye con su autor');
  assert.equal(r.provisional,false);
 });

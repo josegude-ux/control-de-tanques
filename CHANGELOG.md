@@ -3,6 +3,16 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.18 — 24/12/2026 · línea 300 TANQUES
+
+Petición de Jose (24/12): en las descargas se controlan solo los litros de cada cliente, sin indicar en qué tanque del cliente se descarga.
+
+### Descargas sin tanque del cliente
+- Desaparece el tanque del cliente al registrar y al corregir una descarga, en «Dictar operaciones» y en el PDF. Si se dicta «depósito 2 del cliente», se ignora y se avisa.
+- El tanque de origen del camión se mantiene, porque da las existencias para rellenar. En la furgoneta, con un solo tanque, no se elige.
+- Se puede iniciar una descarga aunque la ficha del cliente no tenga indicados sus depósitos.
+- Las descargas ya guardadas conservan el dato en el registro; las nuevas no llevan `dest` ni `customerTanks`. Sin cambios en la base de datos.
+
 ## 0.10.17 — 24/12/2026 · línea 300 TANQUES
 
 Petición de Jose (24/12): en el informe de cargas, llevar la suma de lo cargado hasta ese momento, contando hacia delante desde la nodriza nueva.

@@ -52,11 +52,20 @@ test('nombres: claro, dudoso, ambiguo y desconocido',()=>{
  const r=D.check(draft('Casa Pepe 220 del tanque 1'),ctx());assert.match(r.rows[0].errors[0],/No reconozco/);
 });
 test('lo que falta impide guardar y no se puede confirmar',()=>{
- for(const [t,why] of [['La Plaza 220',/Falta el tanque/],['La Plaza tanque 1',/Faltan los litros/],['La Plaza 220 del tanque 4',/no tiene tanque 4/],['La Plaza 2000 del tanque 1',/no son válidos|coma/],['La Plaza 220 del tanque 1 depósito 7',/no tiene depósito 7/]]){
+ for(const [t,why] of [['La Plaza 220',/Falta el tanque/],['La Plaza tanque 1',/Faltan los litros/],['La Plaza 220 del tanque 4',/no tiene tanque 4/],['La Plaza 2000 del tanque 1',/no son válidos|coma/]]){
   const r=D.check(draft(t),ctx());assert.equal(r.ok,false,t);assert.match([...r.rows[0].errors,...r.rows[0].doubts].join(' '),why,t);
  }
  assert.equal(D.check(confirmAll(draft('La Plaza 220')),ctx()).ok,false);
  assert.throws(()=>save(draft('La Plaza 220')),/por revisar/);
+});
+test('el tanque del cliente no se pide ni se guarda; si se dicta, se ignora',()=>{
+ const said=D.check(draft('La Plaza 220 del tanque 3 al depósito 2 del cliente'),ctx());
+ assert.equal(said.ok,true);assert.equal(said.rows[0].it.tank,3);assert.match(said.rows[0].notes.join(),/ya no se apunta/);
+ assert.deepEqual(D.check(draft('La Plaza 220 del tanque 1'),ctx()).rows[0].notes,[]);
+ // Vale también para fichas sin depósitos indicados.
+ const s=base();for(const c of s.customers){delete c.tanques250;delete c.tanques500;}
+ const v=save(draft('La Plaza 220 del tanque 1'),s).visits[0];
+ assert.equal('dest' in v.discharges[0],false);assert.equal('customerTanks' in v,false);assert.equal(v.discharges[0].source,0);
 });
 test('cambiar un dato después de confirmar obliga a revisarlo otra vez',()=>{
  const xs=confirmAll(draft('La Plaza 48162 del tanque 1'));xs[0].litersText='418,62';

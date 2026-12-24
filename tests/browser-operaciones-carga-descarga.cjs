@@ -91,7 +91,6 @@ function mockFor(user){
  await rep.page.locator('[data-act=go-visita]').click();
  await rep.page.locator('#extraClient').fill('Bar del Conductor');
  await rep.page.locator('#extraVisitForm button').click();
- await rep.page.locator('#destTank').selectOption('1');
  await rep.page.locator('#reading').fill('30');
  await rep.page.locator('#dischargeForm button[type=submit]').click();
  await waitSynced(rep.page);
@@ -123,7 +122,6 @@ function mockFor(user){
  await ops.page.locator('#vehicle').selectOption('camion');
  await ops.page.locator('#extraClient').fill('Bar de Operaciones');
  await ops.page.locator('#extraVisitForm button').click();
- await ops.page.locator('#destTank').selectOption('1');
  await ops.page.locator('#reading').fill('20');
  await ops.page.locator('#dischargeForm button[type=submit]').click();
  await ops.page.locator('[data-act=finish-visit]').click();

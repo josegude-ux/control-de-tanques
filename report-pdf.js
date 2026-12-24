@@ -118,8 +118,8 @@
     v.loads.map(l=>({hour:l.hour,tank:'T'+l.tank,litres:L(l.litres),loss:l.loss?L(l.loss):'—',cumulative:l.cumulative==null?'—':L(l.cumulative),author:l.author+(l.pending?' *':''),ref:l.ref})),
     ['Subtotal cargas · '+v.totals.loadCount+' mov. · merma '+L(v.totals.loss),L(v.totals.loads)]);
    if(rep.showDischarges)table('Descargas ('+v.name.toLowerCase()+' → cliente)',
-    [{key:'hour',label:'Hora',w:38},{key:'client',label:'Cliente',w:133},{key:'tanks',label:'Origen → dest.',w:66},{key:'litres',label:'Litros',w:62,align:'right'},{key:'author',label:'Operario',w:92},{key:'ref',label:'Visita / ref.',w:68},{key:'status',label:'Estado',w:64}],
-    v.discharges.map(d=>({hour:d.hour,client:d.client,tanks:'T'+d.sourceTank+' → '+d.destTank,litres:L(d.litres),author:d.author+(d.pending?' *':''),ref:d.visitRef+' / '+d.ref,status:d.status||'—'})),
+    [{key:'hour',label:'Hora',w:38},{key:'client',label:'Cliente',w:133},{key:'tanks',label:'Tanque',w:66},{key:'litres',label:'Litros',w:62,align:'right'},{key:'author',label:'Operario',w:92},{key:'ref',label:'Visita / ref.',w:68},{key:'status',label:'Estado',w:64}],
+    v.discharges.map(d=>({hour:d.hour,client:d.client,tanks:'T'+d.sourceTank,litres:L(d.litres),author:d.author+(d.pending?' *':''),ref:d.visitRef+' / '+d.ref,status:d.status||'—'})),
     ['Subtotal descargas · '+v.totals.dischargeCount+' mov.',L(v.totals.discharges)]);
    const lines=[];
    if(rep.showLoads)lines.push(['Total cargas',L(v.totals.loads)],['Merma registrada (aparte)',L(v.totals.loss)]);
