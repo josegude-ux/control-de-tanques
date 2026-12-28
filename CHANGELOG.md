@@ -3,6 +3,18 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.21 — 28/12/2026 · línea 300 TANQUES
+
+Petición de Jose (28/12): «Este informe tiene demasiada información. Quiero lo mínimo, solo cargado y descargado».
+
+### Informe diario en PDF
+- **General:** por vehículo, cargas (tanque y litros) y descargas (cliente y litros), con su total; al final, total cargado y total descargado.
+- **Solo cargas:** tanque, litros, merma y acumulado; al final, total cargado, merma y lo sacado de la cisterna desde la nodriza.
+- **Solo descargas:** cliente y litros, con sus totales.
+- Fuera del papel: hora, operario, referencias, estado, diferencia cargas − descargas, número de movimientos, resúmenes por vehículo y notas fijas del pie. Los datos siguen en el servidor.
+- Siguen marcadas, solo cuando las hay: descargas corregidas o anuladas, operaciones sin sincronizar (*) y el aviso PROVISIONAL.
+- El informe del 28/12 cabe en una página.
+
 ## 0.10.20 — 28/12/2026 · línea 300 TANQUES
 
 Petición de Jose (28/12): quitar de la previsión las entregas que ya están guardadas.
