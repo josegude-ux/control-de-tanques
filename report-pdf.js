@@ -72,7 +72,7 @@
    doc.right(W-M,y+28,'Generado: '+R.madridStamp(rep.generatedAt)+' (Europe/Madrid)',8);
    const scope=[rep.operator?'Operario: '+rep.operator:'',rep.vehicleFilter?'Vehículo: '+rep.vehicleFilter:''].filter(Boolean).join(' · ');
    if(scope)doc.right(W-M,y+40,scope,8);
-   doc.text(M,y+46,rep.cutoff?'Datos sincronizados hasta: '+R.madridStamp(rep.cutoff):'Sin sincronización registrada en este dispositivo',7.5,false,[0.4,0.4,0.4]);
+   if(rep.kind==='consumo')doc.text(M,y+46,rep.cutoff?'Datos sincronizados hasta: '+R.madridStamp(rep.cutoff):'Sin sincronización registrada en este dispositivo',7.5,false,[0.4,0.4,0.4]);
    y+=54;
    if(rep.provisional){doc.rect(M,y,W-2*M,16,0.9);doc.text(M+6,y+11,'PROVISIONAL — '+fit(rep.reasons.join(' '),W-2*M-90,8),8,true,[0.7,0.1,0.1]);y+=22;}
    doc.line(M,y,W-M,y,0.8,0.3);y+=12;
@@ -109,35 +109,38 @@
    need(14);doc.text(M,y+9,'Incluye solo descargas finalizadas y registradas en la aplicación. No incluye las anuladas.',7.5,false,[0.35,0.35,0.35]);
    return finish();
   }
+  // Informe diario mínimo (Jose 28/12): solo cargado y descargado. Merma, acumulado y cisterna solo en el PDF de solo cargas.
+  const detail=rep.showLoads&&!rep.showDischarges;
   if(rep.empty){doc.text(M,y+12,'Sin movimientos registrados para esta fecha y este ámbito.',10);y+=26;}
+  let anyPending=false,anyCorrected=false;
+  const mark=x=>{if(x.pending){anyPending=true;return ' *';}return '';};
   for(const v of rep.vehicles){
    need(60);
    doc.rect(M,y,W-2*M,20,0.2);doc.text(M+8,y+14,v.name.toUpperCase(),11,true,[1,1,1]);y+=28;
-   if(rep.showLoads)table('Cargas (cisterna → '+v.name.toLowerCase()+')',
-    [{key:'hour',label:'Hora',w:42},{key:'tank',label:'Tanque',w:48},{key:'litres',label:'Litros',w:70,align:'right'},{key:'loss',label:'Merma',w:60,align:'right'},{key:'cumulative',label:'Acumulado',w:80,align:'right'},{key:'author',label:'Operario',w:115},{key:'ref',label:'Referencia',w:108}],
-    v.loads.map(l=>({hour:l.hour,tank:'T'+l.tank,litres:L(l.litres),loss:l.loss?L(l.loss):'—',cumulative:l.cumulative==null?'—':L(l.cumulative),author:l.author+(l.pending?' *':''),ref:l.ref})),
-    ['Subtotal cargas · '+v.totals.loadCount+' mov. · merma '+L(v.totals.loss),L(v.totals.loads)]);
-   if(rep.showDischarges)table('Descargas ('+v.name.toLowerCase()+' → cliente)',
-    [{key:'hour',label:'Hora',w:38},{key:'client',label:'Cliente',w:133},{key:'tanks',label:'Tanque',w:66},{key:'litres',label:'Litros',w:62,align:'right'},{key:'author',label:'Operario',w:92},{key:'ref',label:'Visita / ref.',w:68},{key:'status',label:'Estado',w:64}],
-    v.discharges.map(d=>({hour:d.hour,client:d.client,tanks:'T'+d.sourceTank,litres:L(d.litres),author:d.author+(d.pending?' *':''),ref:d.visitRef+' / '+d.ref,status:d.status||'—'})),
-    ['Subtotal descargas · '+v.totals.dischargeCount+' mov.',L(v.totals.discharges)]);
-   const lines=[];
-   if(rep.showLoads)lines.push(['Total cargas',L(v.totals.loads)],['Merma registrada (aparte)',L(v.totals.loss)]);
-   if(rep.showDischarges)lines.push(['Total descargas',L(v.totals.discharges)]);
-   if(rep.showLoads&&rep.showDischarges)lines.push(['Diferencia cargas − descargas',L(v.totals.difference)]);
-   lines.push(['Número de movimientos',String(v.totals.loadCount+v.totals.dischargeCount)]);
-   summaryLines('Resumen '+v.name,lines);
+   if(rep.showLoads)table('Cargas',
+    detail?[{key:'tank',label:'Tanque',w:120},{key:'litres',label:'Litros',w:130,align:'right'},{key:'loss',label:'Merma',w:130,align:'right'},{key:'cumulative',label:'Acumulado',w:143,align:'right'}]
+     :[{key:'tank',label:'Tanque',w:383},{key:'litres',label:'Litros',w:140,align:'right'}],
+    v.loads.map(l=>({tank:'T'+l.tank+mark(l),litres:L(l.litres),loss:l.loss?L(l.loss):'—',cumulative:l.cumulative==null?'—':L(l.cumulative)})),
+    ['Total cargas'+(detail&&v.totals.loss?' · merma '+L(v.totals.loss):''),L(v.totals.loads)]);
+   if(rep.showDischarges)table('Descargas',
+    [{key:'client',label:'Cliente',w:383},{key:'litres',label:'Litros',w:140,align:'right'}],
+    v.discharges.map(d=>{if(d.status==='Corregida')anyCorrected=true;
+     return {client:d.client+(d.status?' ('+d.status.toLowerCase()+')':'')+mark(d),litres:L(d.litres)};}),
+    ['Total descargas',L(v.totals.discharges)]);
+   y+=8;
   }
   const t=rep.totals,g=[];
-  if(rep.showLoads)g.push(['Cargas de todos los vehículos ('+t.loadCount+')',L(t.loads)],['Merma registrada (aparte)',L(t.loss)]);
-  if(rep.showLoads&&rep.cistern)g.push([cisternLabel(rep,R),L(rep.cistern.litres)]);
-  if(rep.showDischarges)g.push(['Descargas de todos los vehículos ('+t.dischargeCount+')',L(t.discharges)]);
-  if(rep.showLoads&&rep.showDischarges)g.push(['Diferencia conjunta cargas − descargas',L(t.difference)]);
-  summaryLines('RESUMEN GENERAL DEL DÍA',g);
-  const extra=rep.showLoads&&rep.cistern?['Acumulado: litros sacados de la cisterna (camión y furgoneta, todas las cargas) desde la última nodriza, incluida esa carga.']:[];
-  need(14*(rep.notes.length+extra.length+1));
-  for(const n of [...rep.notes,...extra,'* Operación guardada en el dispositivo y aún no sincronizada.'])
-   {doc.text(M,y+9,fit(n,W-2*M,7.5),7.5,false,[0.35,0.35,0.35]);y+=12;}
+  if(rep.showLoads)g.push(['Total cargado',L(t.loads)]);
+  if(detail&&t.loss)g.push(['Merma',L(t.loss)]);
+  if(detail&&rep.cistern)g.push([cisternLabel(rep,R),L(rep.cistern.litres)]);
+  if(rep.showDischarges)g.push(['Total descargado',L(t.discharges)]);
+  summaryLines('RESUMEN DEL DÍA',g);
+  // Notas solo cuando hacen falta.
+  const notes=rep.notes.filter(n=>!/^La diferencia|^Corregida:/.test(n));
+  if(anyCorrected)notes.push('(corregida): vale el dato tras la corrección.');
+  if(anyPending)notes.push('* Operación guardada en el dispositivo y aún no sincronizada.');
+  need(14*notes.length);
+  for(const n of notes){doc.text(M,y+9,fit(n,W-2*M,7.5),7.5,false,[0.35,0.35,0.35]);y+=12;}
   return finish();
   function finish(){return doc.build((d,i,n,ops)=>{ops.push({t:'text',x:M,y:H-M+10,s:'VISURA PREPARA · TANQUES · '+rep.title+' · '+dateLabel,size:7,bold:false,color:[0.4,0.4,0.4]});
    const s='Página '+i+' de '+n;ops.push({t:'text',x:W-M-width(s,7),y:H-M+10,s,size:7,bold:false,color:[0.4,0.4,0.4]});});}

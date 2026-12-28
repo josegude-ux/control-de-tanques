@@ -130,7 +130,7 @@ test('Operaciones: PDF separado solo de cargas y solo de descargas',()=>{
  assert.ok(c.vehicles.every(v=>v.discharges.length===0));
  assert.ok(!c.notes.some(n=>/diferencia|Anulada/i.test(n)));
  const ct=Buffer.from(P.renderReport(c,R)).toString('latin1');
- assert.ok(ct.includes('Subtotal cargas'));assert.ok(!ct.includes('Subtotal descargas'));
+ assert.ok(ct.includes('Total cargas'));assert.ok(!ct.includes('Total descargas'));
  assert.equal(R.fileName(c.date,c.vehicleId,c.only),'VISURA_TANQUES_CARGAS_2026-11-17.pdf');
 
  const d=R.buildDailyReport(day,{...base,scope:'gerencia',only:'descargas',vehicle:'camion'});
@@ -138,7 +138,7 @@ test('Operaciones: PDF separado solo de cargas y solo de descargas',()=>{
  assert.equal(d.showLoads,false);assert.equal(d.showDischarges,true);
  assert.equal(d.totals.discharges,120);assert.equal(d.totals.loads,0);assert.equal(d.totals.loss,0);
  const dt=Buffer.from(P.renderReport(d,R)).toString('latin1');
- assert.ok(dt.includes('Subtotal descargas'));assert.ok(!dt.includes('Subtotal cargas'));
+ assert.ok(dt.includes('Total descargas'));assert.ok(!dt.includes('Total cargas'));
  assert.equal(R.fileName(d.date,d.vehicleId,d.only),'VISURA_TANQUES_DESCARGAS_2026-11-17_CAMION.pdf');
 
  const vacio=R.buildDailyReport(day.filter(r=>r.payload.type!=='DESCARGA'),{...base,scope:'gerencia',only:'descargas'});
@@ -216,6 +216,8 @@ test('Acumulado de cargas desde la nodriza nueva (24/12)',()=>{
  assert.deepEqual(f.vehicles[0].loads.map(l=>l.cumulative),[2900,3000]);
  // Marca explícita de nodriza.
  assert.equal(R.isNodriza({nodriza:true}),true);assert.equal(R.isNodriza({previous:{cisterna:22100},next:{cisterna:25000}}),false);
- const pdf=Buffer.from(P.renderReport(r,R)).toString('latin1');
+ const general=Buffer.from(P.renderReport(r,R)).toString('latin1');
+ assert.ok(!general.includes('Acumulado')&&!general.includes('Merma')&&!general.includes('nodriza'),'el general lleva solo cargado y descargado');
+ const pdf=Buffer.from(P.renderReport(R.buildDailyReport(recs,{...base,date:'2026-12-24',scope:'gerencia',only:'cargas'}),R)).toString('latin1');
  assert.ok(pdf.includes('Acumulado'));assert.ok(pdf.includes('2900 L'));assert.ok(pdf.includes('nodriza del 24/12/2026'));
 });
