@@ -3,6 +3,14 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.20 — 28/12/2026 · línea 300 TANQUES
+
+Petición de Jose (28/12): quitar de la previsión las entregas que ya están guardadas.
+
+- En Planificación y en la planificación recibida por Reparto, las entregas descargadas salen de la lista, de los contadores de cada día y de los totales, que ahora son solo lo pendiente. Quedan plegadas en «Hechas (n)».
+- No se borra ningún dato. Si se anula la descarga, la entrega vuelve a pendientes.
+- Volver a planificar el mismo día a un cliente ya atendido crea otra entrega; no cambia la ya hecha.
+
 ## 0.10.19 — 28/12/2026 · línea 300 TANQUES
 
 Petición de Jose (28/12): en Planificación, al pulsar un cliente del día, poder generar su descarga.
