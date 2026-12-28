@@ -3,6 +3,15 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.19 — 28/12/2026 · línea 300 TANQUES
+
+Petición de Jose (28/12): en Planificación, al pulsar un cliente del día, poder generar su descarga.
+
+- Cada entrega del día se puede pulsar (o «Generar descarga»): se escriben los litros en el tanque del camión del que han salido (uno o varios) y se guarda la visita ya cerrada, unida a la entrega prevista. En la furgoneta, un solo campo.
+- Las entregas atendidas, por Operaciones o por el repartidor, muestran litros, día y tanque, y ya no se pueden editar, quitar ni repetir.
+- En entregas de días anteriores se elige el día previsto o hoy. Comprueba litros disponibles y avisa si el cliente ya tiene descarga ese día.
+- Sin cambios en la base de datos.
+
 ## 0.10.18 — 24/12/2026 · línea 300 TANQUES
 
 Petición de Jose (24/12): en las descargas se controlan solo los litros de cada cliente, sin indicar en qué tanque del cliente se descarga.
