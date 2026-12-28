@@ -129,6 +129,17 @@ function mockFor(user){
  await ops.page.evaluate(async()=>{await TankCloud.sync();render();});
  await ops.page.waitForFunction(()=>/Descargados 440 L/.test(document.querySelector('.plan-done')?.textContent||''));
  assert.equal(await ops.page.locator('[data-act=plan-deliver]').count(),0,'la ya atendida por el repartidor no se repite');
+ assert.equal(await ops.page.locator('.plan-done').isVisible(),false,'la hecha queda plegada');
+ assert.match(await ops.page.locator('.plan-delivered summary').innerText(),/Hechas \(1\)/);
+ assert.match(await ops.page.locator('#screen').innerText(),/pendientes del \S+ \(0\)[\s\S]*Todas las entregas[\s\S]*0 entregas · 0 L/);
+ assert.equal(await ops.page.locator('.plan-days .chosen small').innerText(),'0');
+ // Replanificar el mismo cliente y día no toca la entrega hecha.
+ await ops.page.locator('#planShowAll').check();await ops.page.locator('.plan-pick[value="'+cid+'"]').check();await ops.page.locator('[data-act=plan-next]').click();
+ assert.equal(await ops.page.locator('.plan-liters').inputValue(),'');
+ await ops.page.locator('.plan-liters').fill('100');await ops.page.locator('[data-act=plan-save-bulk]').click();
+ await ops.page.waitForFunction(()=>weeklyPlan().entries.length===2);
+ assert.deepEqual(await ops.page.evaluate(()=>weeklyPlan().entries.map(e=>e.liters)),[450,100]);
+ await ops.page.evaluate(async()=>{const p=weeklyPlan();p.entries=p.entries.filter(e=>e.liters!==100);await persist();});await waitSynced(ops.page);
  await ops.page.evaluate(async list=>{weeklyPlan().entries.push(...list);await persist();},[entry('e-camion',cid,'camion',250,date),entry('e-furgo','otro','furgoneta',500,date)]);
  await waitSynced(ops.page);
  await ops.page.locator('.plan-open[data-id=e-camion]').click();

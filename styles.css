@@ -114,3 +114,4 @@ html, body { max-width:100%; }
 .logo-home{display:flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;flex:0 1 auto;min-width:0}
 .logo-home:focus-visible{outline:3px solid #08649a;outline-offset:3px;border-radius:6px}
 .plan-open{display:block;width:100%;padding:0;margin:0 0 8px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.plan-deliver{margin:8px 0;padding-top:10px;border-top:1px solid #d5e0ec}.plan-done{margin:8px 0 0;font-weight:700;color:#216b41}
+.plan-delivered{margin:12px 0}.plan-delivered summary{min-height:44px;padding:11px 4px;cursor:pointer;font-weight:700;color:#216b41}
