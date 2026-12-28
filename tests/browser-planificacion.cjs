@@ -108,7 +108,7 @@ function mockFor(user){
   assert.ok(!text.includes('undefined'),profile+' sin textos rotos');
   if(profile==='reparto'){
    await d.page.locator('[data-act=start-planned-visit]').click();
-   await d.page.waitForFunction(()=>state.openVisit);
+   await d.page.waitForFunction(()=>state.openVisit);await d.page.locator('#dischargeForm').waitFor();
    const v=await d.page.evaluate(()=>state.openVisit);
    assert.equal(v.customerId,cid);assert.equal(v.plannedLiters,450);assert.equal(v.customerTanks,undefined);
    assert.equal(await d.page.locator('#destTank').count(),0,'no se pide el tanque del cliente');
@@ -122,6 +122,45 @@ function mockFor(user){
   }
   console.log('OK  '+profile+': la entrega planificada sale en Descarga');
  }
+ // Operaciones genera la descarga pulsando el cliente en la planificación.
+ const today=await ops.page.evaluate(()=>localDay(now()));
+ const entry=(id,customerId,vehicle,liters,date)=>({id,customerId,customerName:'CLIENTE '+customerId,vehicle,liters,date});
+ await ops.page.evaluate(()=>navigate('planificacion'));
+ await ops.page.evaluate(async()=>{await TankCloud.sync();render();});
+ await ops.page.waitForFunction(()=>/Descargados 440 L/.test(document.querySelector('.plan-done')?.textContent||''));
+ assert.equal(await ops.page.locator('[data-act=plan-deliver]').count(),0,'la ya atendida por el repartidor no se repite');
+ await ops.page.evaluate(async list=>{weeklyPlan().entries.push(...list);await persist();},[entry('e-camion',cid,'camion',250,date),entry('e-furgo','otro','furgoneta',500,date)]);
+ await waitSynced(ops.page);
+ await ops.page.locator('.plan-open[data-id=e-camion]').click();
+ assert.equal(await ops.page.locator('.plan-deliver-liters').count(),3,'un campo por tanque del camión');
+ const fill=(t,v)=>ops.page.locator('.plan-deliver-liters[data-tank="'+t+'"]').fill(v),saveIt=()=>ops.page.locator('#planDeliverForm button[type=submit]').click();
+ const count=()=>[...rows.values()].filter(r=>r.kind==='visit').length;
+ await saveIt();assert.match(await toastText(ops.page),/Escribe los litros/);
+ await fill(1,'950');await saveIt();await ops.page.waitForFunction(()=>/No hay litros suficientes/.test(document.getElementById('toast').textContent));
+ assert.equal(await ops.page.evaluate(()=>state.tanks.camion[1]),900,'sin restos tras el rechazo');
+ if(await ops.page.locator('#planDeliverDay').count())await ops.page.locator('#planDeliverDay').selectOption(today);
+ await fill(1,'240,72');await fill(2,'10');
+ if(process.env.SHOT)await ops.page.screenshot({path:process.env.SHOT+'form.png',fullPage:true});
+ await saveIt();
+ await ops.page.waitForFunction(()=>state.visits.some(v=>v.planEntryId==='e-camion'));await waitSynced(ops.page);
+ assert.equal(count(),2);
+ const saved=[...rows.values()].find(r=>r.payload.planEntryId==='e-camion').payload;
+ assert.ok(saved.ended);assert.equal(saved.customerId,cid);assert.equal(saved.plannedLiters,250);
+ assert.deepEqual(saved.discharges.map(d=>[d.source,d.liters,d.reading]),[[1,240.72,240.72],[2,10,250.72]]);
+ assert.deepEqual(await ops.page.evaluate(()=>state.tanks.camion.slice(1)),[659.28,890]);
+ assert.equal(await ops.page.locator('[data-act=edit-plan][data-id=e-camion]').count(),0);
+ if(process.env.SHOT)await ops.page.screenshot({path:process.env.SHOT+'done.png',fullPage:true});
+ // Entrega de un día anterior: se guarda con el día previsto.
+ await ops.page.evaluate(async list=>{state.weeklyPlans['2020-01-06']={entries:list,sent:{}};planWeek='2020-01-06';planDay=0;await persist();},[entry('e-viejo','otro','furgoneta',300,'2020-01-06')]);
+ await waitSynced(ops.page);
+ await ops.page.locator('.btn[data-act=plan-deliver][data-id=e-viejo]').click();
+ assert.equal(await ops.page.locator('.plan-deliver-liters').count(),1);
+ await fill(0,'300');await saveIt();
+ await ops.page.waitForFunction(()=>state.visits.some(v=>v.planEntryId==='e-viejo'));await waitSynced(ops.page);
+ assert.equal(await ops.page.evaluate(()=>localDay(state.visits.find(v=>v.planEntryId==='e-viejo').started)),'2020-01-06');
+ assert.equal(await ops.page.evaluate(()=>state.tanks.furgoneta[0]),600);
+ console.log('OK  Operaciones genera la descarga desde Planificación');
+
  assert.deepEqual(pageErrors,[]);
  await browser.close();server.close();
  console.log('OK  Planificación con clientes del catálogo');

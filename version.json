@@ -1,1 +1,1 @@
-{"version":"0.10.18","notes":"En las descargas ya no se pide el tanque del cliente: solo de qué tanque del camión salen los litros."}
+{"version":"0.10.19","notes":"En Planificación, pulsa un cliente para generar su descarga: litros, tanque del camión y guardar."}
