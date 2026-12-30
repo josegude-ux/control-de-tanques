@@ -29,7 +29,7 @@ const TankCloud=(()=>{
  }
  let client,user=null,member=null,meta=C.empty(),busy=false,timer=null,message='Conecta tu cuenta para sincronizar',members=[],editingTab=true;
  let account=null,stopped=false,consecutiveFailures=0;
- const exclusive=C.createGate();
+ const exclusive=C.createGate(),waitingSaves=[];
  const count=()=>Object.keys(meta.pending).length;
  const eligibleCount=()=>Object.values(meta.pending).filter(r=>C.permittedPending(r,member,account)).length;
  const quarantinedCount=()=>count()-eligibleCount();
@@ -78,8 +78,12 @@ const TankCloud=(()=>{
  function tx(values){return new Promise((resolve,reject)=>{const t=db.transaction('state','readwrite');for(const [k,v] of values)t.objectStore('state').put(C.copy(v),k);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Guardado interrumpido'));});}
  async function save(s){
   if(!connected())return dbPut(profileKeys[s.role],s);
-  return exclusive(()=>store(s));
+  waitingSaves.push(s);
+  return exclusive(async()=>{try{await store(s);}finally{waitingSaves.splice(waitingSaves.indexOf(s),1);}});
  }
+ /** Hay un guardado de la pantalla actual esperando a que termine la sincronización: no se le cambia el estado
+     por debajo (la pantalla mostraría la visita ya finalizada). La siguiente sincronización trae lo del servidor. */
+ function saveWaiting(){return !!member?.active&&waitingSaves.includes(state);}
  async function store(s){
   if(!editingTab)throw Error('Esta pestaña es de solo lectura');
   if(!permitted(s.role))throw Error('Perfil no autorizado');
@@ -107,6 +111,7 @@ const TankCloud=(()=>{
   // Commit simultáneo de vista autorizada y metadatos. Las operaciones
   // revocadas permanecen solo en la cola durable; nunca se muestran ni
   // se tienen en cuenta en las existencias visibles de otro perfil.
+  if(saveWaiting()){badge();return;}
   const stagedMeta=C.copy(meta),stagedState=C.copy(state);
   const visible=visibleMeta(stagedMeta);
   setLoadAccess(stagedState);
@@ -115,6 +120,7 @@ const TankCloud=(()=>{
   if(member&&!member.active)stagedState.page='admin';
   stagedMeta.last[stagedState.role]=Object.fromEntries(Object.entries(C.extract(stagedState)).map(([k,r])=>[k,C.signature(r)]));
   await tx([[profileKeys[stagedState.role],stagedState],[key(),stagedMeta]]);
+  if(saveWaiting()){badge();return;}
   meta=stagedMeta;state=stagedState;
   badge();if(['inicio','gerencia','historial','recibir-plan'].includes(state.page)&&!document.querySelector('input:focus,textarea:focus,select:focus'))render();
  }
