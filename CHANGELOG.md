@@ -3,6 +3,14 @@
 Versiones publicadas desde GitHub `main`. Los paquetes sellados no se modifican; cada cambio va en una versión nueva.
 Las versiones 0.10.6 y 0.10.7 no se usan aquí: la línea 315 ya las empleó para sus paquetes (0.10.6 «retorno», 0.10.7-RC1), y se saltan para que no haya dos versiones con el mismo número.
 
+## 0.10.22 — 30/12/2026 · línea 300 TANQUES
+
+Petición de Jose (30/12): arreglar que, al pulsar «Finalizar visita» mientras la app sincroniza, la pantalla siga en «Descarga en curso».
+
+- La sincronización ya no cambia los datos de la pantalla si hay un guardado esperando a que termine; los del servidor entran en la siguiente (1 segundo después).
+- Vale también para «Registrar descarga» y el resto de guardados. Los datos ya se guardaban bien: solo fallaba lo que se veía.
+- Sin cambios en la base de datos. Prueba nueva con cobertura lenta en `tests/browser-repartidor-cargas.cjs`.
+
 ## 0.10.21 — 28/12/2026 · línea 300 TANQUES
 
 Petición de Jose (28/12): «Este informe tiene demasiada información. Quiero lo mínimo, solo cargado y descargado».

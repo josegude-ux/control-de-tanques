@@ -17,6 +17,7 @@ const USERS={
  nacho:{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',email:'nacho@test.invalid',role:'reparto',vehicle:'furgoneta',can_load:true}
 };
 const rows=new Map();
+let slow=0;
 const tokenFor=u=>['eyJhbGciOiJub25lIn0',Buffer.from(JSON.stringify({sub:u.id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'mock'].join('.');
 
 function mockFor(user){
@@ -33,6 +34,7 @@ function mockFor(user){
     return send(Object.values(USERS).map(u=>({user_id:u.id,nombre:u.email,active:true,role:u.role,vehicle:u.vehicle,can_load:!!u.can_load})));
    return send({user_id:user.id,nombre:user.email,active:true,role:user.role,vehicle:user.vehicle,can_load:!!user.can_load});
   }
+  if(slow&&url.pathname.includes('tanques_'))await new Promise(r=>setTimeout(r,slow));
   if(url.pathname.includes('tanques_records'))return send([...rows.values()].sort((a,b)=>a.key.localeCompare(b.key)));
   if(url.pathname.includes('tanques_sync_batch')){
    const out=[];
@@ -138,6 +140,26 @@ function mockFor(user){
  console.log('OK  Duplicadas: avisos al repartidor y lista en Informes');
  await n.page.reload();await n.page.waitForFunction(()=>TankCloud.member()?.active&&state.loads.length===1);
  console.log('OK  Nacho: carga y descarga sincronizadas; sin acceso a gestión');
+
+ // Con mala cobertura: registrar y finalizar mientras sincroniza. La pantalla debe avanzar y no perderse nada.
+ await waitSynced(n.page);
+ const syncing=()=>n.page.waitForFunction(()=>document.getElementById('cloudBadge')?.textContent.includes('Sincronizando'));
+ await n.page.evaluate(()=>navigate('visita'));
+ await n.page.locator('#extraClient').fill('Bar Lento');await n.page.locator('#extraVisitForm button').click();
+ await waitSynced(n.page);slow=700;
+ await n.page.evaluate(()=>{TankCloud.sync();});await syncing();
+ await n.page.locator('#reading').fill('1');await n.page.locator('#dischargeForm button[type=submit]').click();
+ await n.page.waitForFunction(()=>document.getElementById('toast').textContent==='Registrados 1 L');
+ assert.match(await n.page.locator('#screen').innerText(),/Descarga 1[\s\S]*1 L/);
+ await syncing();
+ await n.page.locator('[data-act=finish-visit]').click();
+ await n.page.waitForFunction(()=>document.getElementById('toast').textContent==='Visita guardada');
+ assert.doesNotMatch(await n.page.locator('#screen').innerText(),/Descarga en curso/,'la visita finalizada no sigue en pantalla');
+ slow=0;await waitSynced(n.page);
+ const lento=[...rows.values()].filter(r=>r.kind==='visit'&&r.payload.client==='Bar Lento');
+ assert.equal(lento.length,1);assert.ok(lento[0].payload.ended);assert.equal(lento[0].payload.discharges.length,1);
+ assert.equal(await n.page.evaluate(()=>Object.keys(TankCloud.meta().conflicts).length),0);
+ console.log('OK  Finalizar mientras sincroniza: pantalla al día y visita guardada una vez');
 
  const i=await openDevice('reparto');
  await i.page.waitForFunction(()=>state.cloudStockReady);

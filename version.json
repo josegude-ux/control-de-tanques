@@ -1,1 +1,1 @@
-{"version":"0.10.21","notes":"Informe diario más simple: el general solo lleva lo cargado y lo descargado. Merma y acumulado, en el PDF de solo cargas."}
+{"version":"0.10.22","notes":"Al registrar o finalizar una descarga mientras la app sincroniza, la pantalla avanza al momento."}
